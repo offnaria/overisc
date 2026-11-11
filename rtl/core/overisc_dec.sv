@@ -68,6 +68,7 @@ module overisc_dec
   logic [6:0] funct7;
   logic alu_ope;
   alu_cmd_t alu_cmd;
+  logic [XLEN-1:0] alu_opa, alu_opb;
   logic bru_ope;
   bru_cmd_t bru_cmd;
   logic is_op32;
@@ -103,10 +104,10 @@ module overisc_dec
     rs1 = inst[19:15];
     rs2 = inst[24:20];
     rd = inst[11:7];
-    x1 = (rs1 == '0) ? '0 : gpr[rs1];  // TODO: Use the latest value on wb.
-    x2 = (rs2 == '0) ? '0 : gpr[rs2];  // TODO: Use the latest value on wb.
-    // opa = (ope inside {AUIPC, JAL}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
-    // opb = (type_r) ? x2 : imm;
+    x1 = (rs1 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs1 == rd)) ? wb_data.alu_rslt : gpr[rs1];  // TODO: Use the latest value on wb.
+    x2 = (rs2 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs2 == rd)) ? wb_data.alu_rslt : gpr[rs2];  // TODO: Use the latest value on wb.
+    alu_opa = (ope inside {AUIPC, JAL}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
+    alu_opb = (ope inside {JAL, JALR}) ? 'd4 : (type_r) ? x2 : imm;
     wb_en = (ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) && (rd != '0);
 
     funct3 = inst[14:12];
@@ -145,6 +146,8 @@ module overisc_dec
         imm: imm,
         wb_en: wb_en,
         alu_cmd: alu_cmd,
+        alu_opa: alu_opa,
+        alu_opb: alu_opb,
         bru_cmd: bru_cmd,
         is_op32: is_op32,
         is_rvc: sink_data.is_rvc,

@@ -29,6 +29,8 @@ package overisc_pipe_pkg;
     logic [XLEN-1:0] imm; \
     logic wb_en; // write back enabled; This instruction will update gpr[rd]. \
     alu_cmd_t alu_cmd; \
+    logic [XLEN-1:0] alu_opa; \
+    logic [XLEN-1:0] alu_opb; \
     bru_cmd_t bru_cmd; \
     logic is_op32
 

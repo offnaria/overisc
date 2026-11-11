@@ -38,6 +38,8 @@ module overisc_exec
         imm: sink_data.imm,
         wb_en: sink_data.wb_en,
         alu_cmd: sink_data.alu_cmd,
+        alu_opa: sink_data.alu_opa,
+        alu_opb: sink_data.alu_opb,
         bru_cmd: sink_data.bru_cmd,
         is_op32: sink_data.is_op32,
         is_rvc: sink_data.is_rvc,
@@ -58,8 +60,8 @@ module overisc_exec
 
   overisc_alu i_alu (
       .alu_cmd(sink_data.alu_cmd),
-      .opa(sink_data.x1),  // TODO: Implement forwarding logic.
-      .opb(sink_data.x2),  // TODO: Implement forwarding logic.
+      .opa(sink_data.alu_opa),  // TODO: Implement forwarding logic.
+      .opb(sink_data.alu_opb),  // TODO: Implement forwarding logic.
       .is_op32(sink_data.is_op32),
       .rslt(alu_rslt)
   );
