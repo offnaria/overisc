@@ -35,7 +35,8 @@ module overisc_core_top
   overisc_pipe_if #(.DATA_W($bits(dec_source_t))) dec_source ();
   overisc_pipe_if #(.DATA_W($bits(dec_source_t))) ex_sink ();
   overisc_pipe_if #(.DATA_W($bits(exec_source_t))) ex_source ();
-  overisc_pipe_if #(.DATA_W($bits(exec_source_t))) wb ();  // write back
+  overisc_pipe_if #(.DATA_W($bits(lsu_source_t))) lsu_source ();
+  overisc_pipe_if #(.DATA_W($bits(lsu_source_t))) wb ();  // write back
 
   // PC update
   logic bru_valid;
@@ -51,7 +52,8 @@ module overisc_core_top
   trace_id_t fb_trace_id;
   logic fb_trace_valid;
   dec_source_t dec_data;
-  exec_source_t ex_data, wb_data;
+  exec_source_t ex_data;
+  lsu_source_t lsu_data, wb_data;
 
   // instances
   overisc_pcgen #(.RESET_VECTOR(RESET_VECTOR)) i_pcgen (.*);
@@ -99,10 +101,16 @@ module overisc_core_top
 
   overisc_exec #() i_exec (.*);
 
-  overisc_skid_buffer #(  // TODO: Just for initial testing.
-      .DATA_W($bits(exec_source_t))
-  ) i_skbuf_exma (
-      .sink  (ex_source),
+  overisc_lsu #() i_lsu (
+      .lsu_sink(ex_source),
+      .kill('0),
+      .*
+  );
+
+  overisc_reg_slice #(  // TODO: Just for initial testing.
+      .DATA_W($bits(lsu_source_t))
+  ) i_slice_mawb (
+      .sink  (lsu_source),
       .source(wb),
       .kill  ('0),
       .*
@@ -119,7 +127,8 @@ module overisc_core_top
     fb_data = predec_source_t'(fb_source.data);
     dec_data = dec_source_t'(dec_source.data);
     ex_data = exec_source_t'(ex_source.data);
-    wb_data = exec_source_t'(wb.data);
+    lsu_data = lsu_source_t'(lsu_source.data);
+    wb_data = lsu_source_t'(wb.data);
 
     trace = '0;
     trace.stage[TRACE_F0] = '{valid: 1'b1, id: pcgen_nid};  // Keep asserting valid is allowed.
@@ -129,16 +138,14 @@ module overisc_core_top
     trace.stage[TRACE_D] = '{valid: fb_trace_valid, id: fb_trace_id};
     trace.stage[TRACE_X] = '{valid: dec_source.hs(), id: dec_data.id};
     trace.stage[TRACE_M] = '{valid: ex_source.hs(), id: ex_data.id};
-    trace.stage[TRACE_W] = '{valid: wb.hs(), id: wb_data.id};
+    trace.stage[TRACE_W] = '{valid: lsu_source.hs(), id: lsu_data.id};
     trace.f0_pc = pcgen_npc;
     trace.f2_inst = ifu_data.inst;
-    trace.retire[0] = '{valid: wb.hs(), id: wb_data.id};  // TODO
+    trace.retire[0] = '{valid: lsu_source.hs(), id: lsu_data.id};  // TODO
     trace.redirect = bru_valid;  // TODO: Add other causes.
     trace.redirect_id = ex_data.id;  // TODO
 
     // output
-    dbus_req = '{default: '0};
-    io_req = '{default: '0};
     commit = '{default: '0};
   end
 

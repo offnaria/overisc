@@ -32,10 +32,15 @@ package overisc_pipe_pkg;
     logic [XLEN-1:0] alu_opa; \
     logic [XLEN-1:0] alu_opb; \
     bru_cmd_t bru_cmd; \
+    lsu_cmd_t lsu_cmd; \
     logic is_op32
 
   `define EXEC_SOURCE_T \
     logic [XLEN-1:0] alu_rslt
+
+  `define LSU_SOURCE_T \
+    logic [XLEN-1:0] load_value; \
+    logic is_misaligned
 
   // Typedefs
   typedef enum int {
@@ -63,6 +68,20 @@ package overisc_pipe_pkg;
     BRU_BGEU
   } bru_cmd_e;
   typedef logic [BRU_BGEU:BRU_JAL] bru_cmd_t;
+
+  typedef enum logic [1:0] {
+    LSU_BW_B,  // 1 Byte
+    LSU_BW_H,  // 2 Byte
+    LSU_BW_W,  // 4 Byte
+    LSU_BW_D   // 8 Byte
+  } lsu_bw_e;
+
+  typedef struct packed {
+    logic load;
+    logic store;
+    logic us;  // "unsigned", which is reserved word.
+    lsu_bw_e bw;
+  } lsu_cmd_t;
 
   typedef struct packed {`PCGEN_SOURCE_T;} pcgen_source_t;
 
@@ -101,6 +120,16 @@ package overisc_pipe_pkg;
   } mem_source_t;
 
   typedef struct packed {
+    `LSU_SOURCE_T;
+    `EXEC_SOURCE_T;
+    `DEC_SOURCE_T;
+    `PREDEC_SOURCE_T;
+    `IFU_SOURCE_T;
+    `PCGEN_SOURCE_T;
+  } lsu_source_t;
+
+  typedef struct packed {
+    `LSU_SOURCE_T;
     `EXEC_SOURCE_T;
     `DEC_SOURCE_T;
     `PREDEC_SOURCE_T;

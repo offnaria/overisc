@@ -71,6 +71,7 @@ module overisc_dec
   logic [XLEN-1:0] alu_opa, alu_opb;
   logic bru_ope;
   bru_cmd_t bru_cmd;
+  lsu_cmd_t lsu_cmd;
   logic is_op32;
 
   // General Purpose Register
@@ -135,6 +136,13 @@ module overisc_dec
     bru_cmd[BRU_BLTU] = (ope == BRANCH) && (funct3 == 3'b110);
     bru_cmd[BRU_BGEU] = (ope == BRANCH) && (funct3 == 3'b111);
 
+    lsu_cmd = '{
+        load: ope == LOAD,  // TODO: Add AMO.
+        store: ope == STORE,
+        us: funct3[2],  // unsigned
+        bw: lsu_bw_e'(funct3[1:0])
+    };
+
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
     source_data = '{
@@ -149,6 +157,7 @@ module overisc_dec
         alu_opa: alu_opa,
         alu_opb: alu_opb,
         bru_cmd: bru_cmd,
+        lsu_cmd: lsu_cmd,
         is_op32: is_op32,
         is_rvc: sink_data.is_rvc,
         inst: inst,
@@ -167,7 +176,7 @@ module overisc_dec
 
   always_ff @(posedge clk) begin
     if (wb.valid && wb_data.wb_en) begin
-      gpr[wb_data.rd] <= wb_data.alu_rslt;  // TODO
+      gpr[wb_data.rd] <= (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
     end
 
     if (rst) begin
