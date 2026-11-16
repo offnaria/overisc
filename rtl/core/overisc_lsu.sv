@@ -91,14 +91,10 @@ module overisc_lsu
 
   function automatic logic [XLEN-1:0] adjust_rdata(lsu_bw_e bw, axi_addr_t addr, axi_data_t data);
     unique case (bw)
-      LSU_BW_B:
-      return (XLEN)'(data >> (addr[$clog2(AXI_STRB_W)-1:0] * 8)) & (XLEN)'('h00000000_000000ff);
-      LSU_BW_H:
-      return (XLEN)'(data >> (addr[$clog2(AXI_STRB_W)-1:1] * 16)) & (XLEN)'('h00000000_0000ffff);
-      LSU_BW_W:
-      return (XLEN)'(data >> (addr[$clog2(AXI_STRB_W)-1:2] * 32)) & (XLEN)'('h00000000_ffffffff);
-      LSU_BW_D:
-      return (XLEN)'(data >> (addr[$clog2(AXI_STRB_W)-1:3] * 64)) & (XLEN)'('hffffffff_ffffffff);
+      LSU_BW_B: return (XLEN)'(signed'(8'(data >> (addr[$clog2(AXI_STRB_W)-1:0] * 8))));
+      LSU_BW_H: return (XLEN)'(signed'(16'(data >> (addr[$clog2(AXI_STRB_W)-1:1] * 16))));
+      LSU_BW_W: return (XLEN)'(signed'(32'(data >> (addr[$clog2(AXI_STRB_W)-1:2] * 32))));
+      LSU_BW_D: return (XLEN)'(signed'(64'(data >> (addr[$clog2(AXI_STRB_W)-1:3] * 64))));
     endcase
   endfunction
   /* verilator lint_on UNUSEDSIGNAL */
