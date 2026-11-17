@@ -54,13 +54,16 @@ module overisc_dec
   } opcode_e;
 
   predec_source_t sink_data;
+  logic sink_ready;
   dec_source_t source_data;
+  logic source_valid;
   wb_source_t wb_data;
 
   logic [ILEN-1:0] inst;
   opcode_e ope;
   logic type_r, type_i, type_s, type_b, type_u, type_j;
   logic [XLEN-1:0] imm, imm_i, imm_s, imm_b, imm_u, imm_j;  // immediate
+  logic [XLEN-1:0] wb_value;
   logic [4:0] rs1, rs2, rd;
   logic [XLEN-1:0] x1, x2;  // latest register value
   logic wb_en;  // write back enabled
@@ -77,13 +80,23 @@ module overisc_dec
   // General Purpose Register
   logic [XLEN-1:0] gpr[32];
 
+  // Scoreboarding
+  logic [31:0] scoreboard, scoreboard_w;
+
   always_comb begin
     // setup
-
+    scoreboard_w = scoreboard;
 
     // logic
     sink_data = predec_source_t'(dec_sink.data);
+    sink_ready = '0;
+    source_valid = '0;
     wb_data = wb_source_t'(wb.data);
+
+    if (wb.valid && wb_data.wb_en) begin
+      scoreboard_w[wb_data.rd] = '0;
+    end
+
 
     inst = sink_data.inst;
     ope = opcode_e'(inst[6:2]);
@@ -102,11 +115,13 @@ module overisc_dec
     imm_j = (type_j) ? XLEN'(signed'({inst[31], inst[19:12], inst[20], inst[30:21], 1'b0})) : '0;
     imm = imm_i ^ imm_s ^ imm_b ^ imm_u ^ imm_j;  // Non-exclusive OR is also available.
 
+    wb_value = (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
+
     rs1 = inst[19:15];
     rs2 = inst[24:20];
     rd = inst[11:7];
-    x1 = (rs1 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs1 == rd)) ? wb_data.alu_rslt : gpr[rs1];  // TODO: Use the latest value on wb.
-    x2 = (rs2 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs2 == rd)) ? wb_data.alu_rslt : gpr[rs2];  // TODO: Use the latest value on wb.
+    x1 = (rs1 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs1 == wb_data.rd)) ? wb_value : gpr[rs1];
+    x2 = (rs2 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs2 == wb_data.rd)) ? wb_value : gpr[rs2];
     alu_opa = (ope inside {AUIPC, JAL}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
     alu_opb = (ope inside {JAL, JALR}) ? 'd4 : (type_r) ? x2 : imm;
     wb_en = (ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) && (rd != '0);
@@ -145,6 +160,13 @@ module overisc_dec
 
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
+    source_valid = dec_sink.valid && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
+    sink_ready = dec_source.ready && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
+
+    if (source_valid && sink_ready && wb_en) begin
+      scoreboard_w[rd] = 1'b1;
+    end
+
     source_data = '{
         rs1: rs1,
         rs2: rs2,
@@ -167,17 +189,18 @@ module overisc_dec
     };
 
     // output
-    dec_source.valid = dec_sink.valid;
+    dec_source.valid = source_valid;
     dec_source.data = source_data;
-    dec_sink.ready = dec_source.ready;
+    dec_sink.ready = sink_ready;
     wb.ready = 1'b1;
 
   end
 
   always_ff @(posedge clk) begin
     if (wb.valid && wb_data.wb_en) begin
-      gpr[wb_data.rd] <= (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
+      gpr[wb_data.rd] <= wb_value;
     end
+    scoreboard <= scoreboard_w;
 
     if (rst) begin
       if (RESET_GPR) begin
@@ -185,6 +208,7 @@ module overisc_dec
           gpr[i] <= '0;
         end
       end
+      scoreboard <= '0;
     end
 
     if (0) begin
