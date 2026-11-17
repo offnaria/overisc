@@ -31,7 +31,7 @@ module overisc_alu
     end
 
     if (is_op32) begin
-      rslt = XLEN'(rslt[31:0]);  // NOTE: Some operations don't have "W" variants.
+      rslt = XLEN'(signed'(rslt[31:0]));  // NOTE: Some operations don't have "W" variants.
     end
   end
 
