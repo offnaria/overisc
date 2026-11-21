@@ -132,7 +132,7 @@ module overisc_dec
     rd = inst[11:7];
     x1 = (rs1 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs1 == wb_data.rd)) ? wb_value : gpr[rs1];
     x2 = (rs2 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs2 == wb_data.rd)) ? wb_value : gpr[rs2];
-    alu_opa = (ope inside {AUIPC, JAL}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
+    alu_opa = (ope inside {AUIPC, JAL, JALR}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
     alu_opb = (ope inside {JAL, JALR}) ? 'd4 : (type_r) ? x2 : imm;
 
     funct3 = inst[14:12];
