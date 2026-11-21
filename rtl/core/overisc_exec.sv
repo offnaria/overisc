@@ -2,7 +2,7 @@
 // Executor module of Overisc core.
 
 module overisc_exec
-  import overisc_cfg_pkg::XLEN, overisc_pipe_pkg::*;
+  import overisc_cfg_pkg::XLEN, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
 #(
     parameter logic [XLEN-1:0] MHARTID = '0
 ) (
@@ -15,7 +15,9 @@ module overisc_exec
     output bru_valid,
     output [XLEN-1:0] bru_tpc,
 
-    overisc_pipe_if.monitor wb
+    overisc_pipe_if.monitor wb,
+
+    output csr_arr_t csrs
 );
 
   dec_source_t sink_data;

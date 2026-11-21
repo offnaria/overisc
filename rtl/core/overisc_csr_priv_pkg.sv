@@ -17,6 +17,13 @@ package overisc_csr_priv_pkg;
     CSR_MHARTID = 'hf14
   } csr_addr_e;
 
+  typedef struct packed {
+    logic [XLEN-1:0] mtvec;
+    logic [XLEN-1:0] mepc;
+    logic [XLEN-1:0] mcause;
+    logic [XLEN-1:0] mhartid;
+  } csr_arr_t;
+
   /* verilator lint_off UNUSEDSIGNAL */  // Suppress UNUSEDSIGNAL warnings about `addr`.
   function automatic logic is_implemented_csr(csr_addr_e addr);
     return addr inside {CSR_MTVEC, CSR_MEPC, CSR_MCAUSE, CSR_MHARTID};

@@ -3,7 +3,7 @@
 
 /* verilator lint_off UNUSEDSIGNAL */
 module overisc_core_top
-  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_commit_pkg::*, overisc_pipe_pkg::*, overisc_trace_pkg::*;
+  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_commit_pkg::*, overisc_pipe_pkg::*, overisc_trace_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
 #(
     parameter logic [XLEN-1:0] RESET_VECTOR = '0,
     parameter logic [XLEN-1:0] MHARTID = '0
@@ -28,6 +28,8 @@ module overisc_core_top
 );
 
   // internal interface
+  csr_arr_t csrs;
+
   overisc_pipe_if #(.DATA_W($bits(pcgen_source_t))) pcgen_source ();
   overisc_pipe_if #(.DATA_W($bits(ifu_source_t))) ifu_source ();
   overisc_pipe_if #(.DATA_W($bits(ifu_source_t))) predec_sink ();
