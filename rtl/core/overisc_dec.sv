@@ -9,7 +9,7 @@
 // TODO: Support multiple retire for superscalar.
 
 module overisc_dec
-  import overisc_cfg_pkg::*, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_addr_e;
+  import overisc_cfg_pkg::*, overisc_pipe_pkg::*, overisc_csr_priv_pkg::*;
 #(
     parameter RESET_GPR = 0
 ) (
@@ -19,7 +19,9 @@ module overisc_dec
     overisc_pipe_if.sink   dec_sink,
     overisc_pipe_if.source dec_source,
 
-    overisc_pipe_if.sink wb  // write back
+    overisc_pipe_if.sink wb,  // write back
+
+    input kill
 );
 
   typedef enum logic [4:0] {
@@ -80,6 +82,10 @@ module overisc_dec
   logic [XLEN-1:0] csr_wdata;
   logic csr_wvalid;
   logic is_op32;
+  logic is_ecall;
+  logic is_mret;
+  logic trap_valid;
+  trap_cause_u trap_cause;
 
   // General Purpose Register
   logic [XLEN-1:0] gpr[32];
@@ -166,16 +172,28 @@ module overisc_dec
     csr_cmd[CSR_RC] = (ope == SYSTEM) && (funct3[1:0] == 2'b11);
     csr_id = csr_addr_e'(inst[31:20]);
     csr_wdata = (funct3[2]) ? XLEN'(rs1) : x1; // "I" instructions use zero-extended `uimm` at the same position of `rs1`.
-    csr_wvalid = csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0));
+    csr_wvalid = (csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0)))
+                && is_writable_csr(csr_id, PRIV_M);
+    // TODO: Set actual priviledge.
 
     wb_en = ((ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) || (|csr_cmd)) && (rd != '0);
     is_op32 = ope inside {OP_32, OP_IMM_32};
+
+    is_ecall = ((ope == SYSTEM) && (inst[ILEN-1:7] == '0));
+    is_mret = ((ope == SYSTEM) && (inst[ILEN-1:7] == 'b0011000_00010_00000_000_00000));
+
+    trap_valid = sink_data.trap_valid || is_ecall;  // TODO
+    trap_cause = (sink_data.trap_valid) ? sink_data.trap_cause : ECAUSE_ECALL_M;  // TODO
 
     source_valid = dec_sink.valid && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
     sink_ready = dec_source.ready && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
 
     if (source_valid && sink_ready && wb_en) begin
       scoreboard_w[rd] = 1'b1;
+    end
+
+    if (kill) begin
+      scoreboard_w = '0;
     end
 
     source_data = '{
@@ -196,8 +214,11 @@ module overisc_dec
         csr_wdata: csr_wdata,
         csr_wvalid: csr_wvalid,
         is_op32: is_op32,
+        is_mret: is_mret,
         is_rvc: sink_data.is_rvc,
         inst: inst,
+        trap_valid: trap_valid,
+        trap_cause: trap_cause,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

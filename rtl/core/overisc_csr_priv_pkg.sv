@@ -4,12 +4,6 @@
 package overisc_csr_priv_pkg;
   import overisc_cfg_pkg::*;
 
-  typedef enum logic [1:0] {
-    LEVEL_U = 2'd0,  // User/Application
-    LEVEL_S = 2'd1,  // Supervisor
-    LELEL_M = 2'd3   // Machine
-  } priv_level_e;
-
   typedef enum logic [11:0] {
     CSR_MTVEC = 'h305,
     CSR_MEPC = 'h341,
@@ -17,10 +11,45 @@ package overisc_csr_priv_pkg;
     CSR_MHARTID = 'hf14
   } csr_addr_e;
 
+  typedef enum logic [4:0] {
+    ECAUSE_INST_MISSALIGNED,
+    ECAUSE_INST_ACCESSFAULT,
+    ECAUSE_INST_ILLEGAL,
+    ECAUSE_BREAK,
+    ECAUSE_LOAD_MISSALIGNED,
+    ECAUSE_LOAD_ACCESSFAULT,
+    ECAUSE_STORE_MISSALIGNED,
+    ECAUSE_STORE_ACCESSFAULT,
+    ECAUSE_ECALL_U,
+    ECAUSE_ECALL_S,
+    // 10: Reserved
+    ECAUSE_ECALL_M = 'd11,
+    ECAUSE_INST_PAGEFAULT,
+    ECAUSE_LOAD_PAGEFAULT,
+    // 14: Reserved
+    ECAUSE_STORE_PAGEFAULT = 'd15,
+    ECAUSE_DOUBLE_TRAP,
+    // 17: Reserved
+    ECAUSE_SOFTWARE_CHECK = 'd18,
+    ECAUSE_HARDWARE_ERROR
+    // 20-23: Reserved
+    // 24-31: Designed for custom use
+    // 32-47: Reserved
+    // 48-63: Designed for custom use
+  } exception_cause_e;
+
+  typedef union packed {exception_cause_e ecause;} trap_cause_u;
+
+  typedef struct packed {
+    logic intrpt;  // Interrupt
+    logic [XLEN-7:0] rsvd;
+    trap_cause_u ecode;  // Exception Code
+  } csr_mcause_t;
+
   typedef struct packed {
     logic [XLEN-1:0] mtvec;
     logic [XLEN-1:0] mepc;
-    logic [XLEN-1:0] mcause;
+    csr_mcause_t mcause;
     logic [XLEN-1:0] mhartid;
   } csr_arr_t;
 
@@ -29,12 +58,12 @@ package overisc_csr_priv_pkg;
     return addr inside {CSR_MTVEC, CSR_MEPC, CSR_MCAUSE, CSR_MHARTID};
   endfunction
 
-  function automatic logic is_accessible_csr(csr_addr_e addr, priv_level_e level);
+  function automatic logic is_readable_csr(csr_addr_e addr, priv_e level);
     return (level >= addr[9:8]) && is_implemented_csr(addr);
   endfunction
 
-  function automatic logic is_writable_csr(csr_addr_e addr);
-    return addr[11:10] != 2'b11;
+  function automatic logic is_writable_csr(csr_addr_e addr, priv_e level);
+    return (addr[11:10] != 2'b11) && is_readable_csr(addr, level);
   endfunction
   /* verilator lint_on UNUSEDSIGNAL */
 

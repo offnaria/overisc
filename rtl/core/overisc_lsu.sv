@@ -217,8 +217,11 @@ module overisc_lsu
         csr_wdata: sink_data.csr_wdata,
         csr_wvalid: sink_data.csr_wvalid,
         is_op32: sink_data.is_op32,
+        is_mret: sink_data.is_mret,
         is_rvc: sink_data.is_rvc,
         inst: sink_data.inst,
+        trap_valid: sink_data.trap_valid,
+        trap_cause: sink_data.trap_cause,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

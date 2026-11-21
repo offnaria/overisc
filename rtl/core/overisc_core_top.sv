@@ -44,6 +44,8 @@ module overisc_core_top
   // PC update
   logic bru_valid;
   logic [XLEN-1:0] bru_tpc;
+  logic trap_valid;
+  logic [XLEN-1:0] trap_vec;
 
   // debug
   trace_t trace;
@@ -90,6 +92,7 @@ module overisc_core_top
 
   overisc_dec #() i_dec (
       .dec_sink(fb_source),
+      .kill(bru_valid),
       .*
   );
 
@@ -133,6 +136,9 @@ module overisc_core_top
     lsu_data = lsu_source_t'(lsu_source.data);
     wb_data = lsu_source_t'(wb.data);
 
+    trap_valid = wb_data.trap_valid;
+    trap_vec = csrs.mtvec;
+
     trace = '0;
     trace.stage[TRACE_F0] = '{valid: 1'b1, id: pcgen_nid};  // Keep asserting valid is allowed.
     trace.stage[TRACE_F1] = '{valid: pcgen_source.hs(), id: pcgen_data.id};
@@ -145,8 +151,8 @@ module overisc_core_top
     trace.f0_pc = pcgen_npc;
     trace.f2_inst = ifu_data.inst;
     trace.retire[0] = '{valid: lsu_source.hs(), id: lsu_data.id};  // TODO
-    trace.redirect = bru_valid;  // TODO: Add other causes.
-    trace.redirect_id = ex_data.id;  // TODO
+    trace.redirect = bru_valid || trap_valid;  // TODO: Add other causes.
+    trace.redirect_id = (trap_valid) ? wb_data.id : ex_data.id;  // TODO
 
     // output
     commit = '{default: '0};

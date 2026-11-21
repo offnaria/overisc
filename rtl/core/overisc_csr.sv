@@ -16,6 +16,10 @@ module overisc_csr
     input wvalid,
     input [XLEN-1:0] wdata,
 
+    input tvalid,  // trap valid
+    input [XLEN-1:0] pc,
+    input trap_cause_u cause,
+
     output csr_arr_t csrs
 );
 
@@ -26,7 +30,11 @@ module overisc_csr
     csr_arr_w = csr_arr;
 
     // logic
-    if (wvalid) begin
+    if (tvalid) begin
+      csr_arr_w.mepc = pc;
+      csr_arr_w.mcause.intrpt = '0;  // TODO
+      csr_arr_w.mcause.ecode = cause;
+    end else if (wvalid) begin
       unique case (waddr) inside
         CSR_MTVEC: csr_arr_w.mtvec[XLEN-1:2] = wdata[XLEN-1:2];
         CSR_MEPC: csr_arr_w.mepc = wdata;
@@ -53,6 +61,7 @@ module overisc_csr
     // TODO: Reset CSR values with `rst`. Only programs that explicitly initialize CSRs are supported for now.
     if (rst) begin
       csr_arr.mtvec[1:0] <= '0;  // Only direct mode is implemented for now.
+      csr_arr.mcause.rsvd <= '0;
       csr_arr.mhartid <= MHARTID;
     end
   end

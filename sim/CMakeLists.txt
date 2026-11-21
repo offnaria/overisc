@@ -118,7 +118,7 @@ catch_discover_tests(test_konata_glue PROPERTIES LABELS "verilator")
 set(PIPE_IF ${OVERISC_ROOT}/rtl/core/overisc_pipe_if.sv)
 set(PIPE_BUF_SRCS
   ${OVERISC_ROOT}/rtl/core/overisc_cfg_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_commit_pkg.sv
-  ${OVERISC_ROOT}/rtl/core/overisc_trace_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_pipe_pkg.sv
+  ${OVERISC_ROOT}/rtl/core/overisc_trace_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_pipe_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_csr_priv_pkg.sv
   ${PIPE_IF} -F ${COMMON_F} ${OVERISC_ROOT}/rtl/core/overisc_fetch_buffer.sv)
 add_executable(test_pipe_buf tests/pipe/test_pipe_buf.cc)
 target_link_libraries(test_pipe_buf PRIVATE overisc_sim Catch2::Catch2WithMain)

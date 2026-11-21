@@ -16,7 +16,11 @@ module overisc_pcgen
 
     // jumps
     input bru_valid,
-    input [XLEN-1:0] bru_tpc
+    input [XLEN-1:0] bru_tpc,
+
+    // traps
+    input trap_valid,
+    input [XLEN-1:0] trap_vec
 );
 
   logic [XLEN-1:0] pc, pc_w;
@@ -30,12 +34,15 @@ module overisc_pcgen
     id_w = id;
 
     // logic
-    if (bru_valid) begin
+    id_w = id + 'd1;
+    if (trap_valid) begin
+      pc_w = trap_vec;
+    end else if (bru_valid) begin
       pc_w = bru_tpc;
-      id_w = id + 'd1;
     end else if (pcgen_source.ready) begin
       pc_w = pc + 'd4;
-      id_w = id + 'd1;
+    end else begin
+      id_w = id;
     end
 
     source_data = '{

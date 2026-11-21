@@ -24,6 +24,8 @@ module overisc_predec
     source_data = '{
         is_rvc: (sink_data.inst[1:0] != '1),
         inst: sink_data.inst,
+        trap_valid: sink_data.trap_valid,
+        trap_cause: sink_data.trap_cause,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

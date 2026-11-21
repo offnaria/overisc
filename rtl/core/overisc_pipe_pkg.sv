@@ -14,8 +14,9 @@ package overisc_pipe_pkg;
     trace_id_t id
 
   `define IFU_SOURCE_T \
-    logic [ILEN-1:0] inst
-  // TODO: Add exception information.
+    logic [ILEN-1:0] inst; \
+    logic trap_valid; \
+    logic [4:0] trap_cause
 
   `define PREDEC_SOURCE_T \
     logic is_rvc
@@ -37,7 +38,8 @@ package overisc_pipe_pkg;
     logic [11:0] csr_id; \
     logic [XLEN-1:0] csr_wdata; \
     logic csr_wvalid; \
-    logic is_op32
+    logic is_op32; \
+    logic is_mret
 
   `define EXEC_SOURCE_T \
     logic [XLEN-1:0] alu_rslt; \
