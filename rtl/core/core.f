@@ -9,6 +9,7 @@ overisc_cfg_pkg.sv
 overisc_mem_pkg.sv
 overisc_commit_pkg.sv
 overisc_trace_pkg.sv
+overisc_csr_priv_pkg.sv
 overisc_pipe_pkg.sv
 
 // interface
@@ -23,5 +24,6 @@ overisc_dec.sv
 overisc_exec.sv
 overisc_alu.sv
 overisc_bru.sv
+overisc_csr.sv
 overisc_lsu.sv
 overisc_core_top.sv

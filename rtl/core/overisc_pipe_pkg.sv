@@ -33,10 +33,15 @@ package overisc_pipe_pkg;
     logic [XLEN-1:0] alu_opb; \
     bru_cmd_t bru_cmd; \
     lsu_cmd_t lsu_cmd; \
+    csr_cmd_t csr_cmd; \
+    logic [11:0] csr_id; \
+    logic [XLEN-1:0] csr_wdata; \
+    logic csr_wvalid; \
     logic is_op32
 
   `define EXEC_SOURCE_T \
-    logic [XLEN-1:0] alu_rslt
+    logic [XLEN-1:0] alu_rslt; \
+    logic [XLEN-1:0] csr_rdata
 
   `define LSU_SOURCE_T \
     logic [XLEN-1:0] load_value; \
@@ -82,6 +87,13 @@ package overisc_pipe_pkg;
     logic us;  // "unsigned", which is reserved word.
     lsu_bw_e bw;
   } lsu_cmd_t;
+
+  typedef enum int {
+    CSR_RW,
+    CSR_RS,
+    CSR_RC
+  } csr_cmd_e;
+  typedef logic [CSR_RC:CSR_RW] csr_cmd_t;
 
   typedef struct packed {`PCGEN_SOURCE_T;} pcgen_source_t;
 

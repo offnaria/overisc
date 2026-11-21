@@ -9,7 +9,7 @@
 // TODO: Support multiple retire for superscalar.
 
 module overisc_dec
-  import overisc_cfg_pkg::*, overisc_pipe_pkg::*;
+  import overisc_cfg_pkg::*, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_addr_e;
 #(
     parameter RESET_GPR = 0
 ) (
@@ -75,6 +75,10 @@ module overisc_dec
   logic bru_ope;
   bru_cmd_t bru_cmd;
   lsu_cmd_t lsu_cmd;
+  csr_cmd_t csr_cmd;
+  csr_addr_e csr_id;
+  logic [XLEN-1:0] csr_wdata;
+  logic csr_wvalid;
   logic is_op32;
 
   // General Purpose Register
@@ -115,7 +119,7 @@ module overisc_dec
     imm_j = (type_j) ? XLEN'(signed'({inst[31], inst[19:12], inst[20], inst[30:21], 1'b0})) : '0;
     imm = imm_i ^ imm_s ^ imm_b ^ imm_u ^ imm_j;  // Non-exclusive OR is also available.
 
-    wb_value = (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
+    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
 
     rs1 = inst[19:15];
     rs2 = inst[24:20];
@@ -124,7 +128,6 @@ module overisc_dec
     x2 = (rs2 == '0) ? '0 : (wb.valid && wb_data.wb_en && (rs2 == wb_data.rd)) ? wb_value : gpr[rs2];
     alu_opa = (ope inside {AUIPC, JAL}) ? sink_data.pc : (ope == LUI) ? '0 : x1;
     alu_opb = (ope inside {JAL, JALR}) ? 'd4 : (type_r) ? x2 : imm;
-    wb_en = (ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) && (rd != '0);
 
     funct3 = inst[14:12];
     funct7 = inst[31:25];
@@ -158,6 +161,14 @@ module overisc_dec
         bw: lsu_bw_e'(funct3[1:0])
     };
 
+    csr_cmd[CSR_RW] = (ope == SYSTEM) && (funct3[1:0] == 2'b01);
+    csr_cmd[CSR_RS] = (ope == SYSTEM) && (funct3[1:0] == 2'b10);
+    csr_cmd[CSR_RC] = (ope == SYSTEM) && (funct3[1:0] == 2'b11);
+    csr_id = csr_addr_e'(inst[31:20]);
+    csr_wdata = (funct3[2]) ? XLEN'(rs1) : x1; // "I" instructions use zero-extended `uimm` at the same position of `rs1`.
+    csr_wvalid = csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0));
+
+    wb_en = ((ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) || (|csr_cmd)) && (rd != '0);
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
     source_valid = dec_sink.valid && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
@@ -180,6 +191,10 @@ module overisc_dec
         alu_opb: alu_opb,
         bru_cmd: bru_cmd,
         lsu_cmd: lsu_cmd,
+        csr_cmd: csr_cmd,
+        csr_id: csr_id,
+        csr_wdata: csr_wdata,
+        csr_wvalid: csr_wvalid,
         is_op32: is_op32,
         is_rvc: sink_data.is_rvc,
         inst: inst,

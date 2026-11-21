@@ -5,7 +5,8 @@
 module overisc_core_top
   import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_commit_pkg::*, overisc_pipe_pkg::*, overisc_trace_pkg::*;
 #(
-    parameter logic [XLEN-1:0] RESET_VECTOR = '0
+    parameter logic [XLEN-1:0] RESET_VECTOR = '0,
+    parameter logic [XLEN-1:0] MHARTID = '0
 ) (
     input clk,
     input rst,
@@ -99,7 +100,7 @@ module overisc_core_top
       .*
   );
 
-  overisc_exec #() i_exec (.*);
+  overisc_exec #(.MHARTID(MHARTID)) i_exec (.*);
 
   overisc_lsu #() i_lsu (
       .lsu_sink(ex_source),

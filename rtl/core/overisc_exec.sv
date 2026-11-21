@@ -4,22 +4,30 @@
 module overisc_exec
   import overisc_cfg_pkg::XLEN, overisc_pipe_pkg::*;
 #(
-
+    parameter logic [XLEN-1:0] MHARTID = '0
 ) (
-    // input clk,
+    input clk,
     // input rst,
 
     overisc_pipe_if.sink   ex_sink,
     overisc_pipe_if.source ex_source,
 
     output bru_valid,
-    output [XLEN-1:0] bru_tpc
+    output [XLEN-1:0] bru_tpc,
+
+    overisc_pipe_if.monitor wb
 );
 
   dec_source_t sink_data;
   exec_source_t source_data;
+  /* verilator lint_off UNUSEDSIGNAL */
+  wb_source_t wb_data;
+  /* verilator lint_on UNUSEDSIGNAL */
+
   logic [XLEN-1:0] alu_rslt;
   logic bru_valid_tmp;
+  logic [XLEN-1:0] csr_rdata;
+
 
   always_comb begin
     // setup
@@ -27,9 +35,11 @@ module overisc_exec
 
     // logic
     sink_data = dec_source_t'(ex_sink.data);
+    wb_data = wb_source_t'(wb.data);
 
     source_data = '{
         alu_rslt: alu_rslt,
+        csr_rdata: csr_rdata,
         rs1: sink_data.rs1,
         rs2: sink_data.rs2,
         rd: sink_data.rd,
@@ -42,6 +52,10 @@ module overisc_exec
         alu_opb: sink_data.alu_opb,
         bru_cmd: sink_data.bru_cmd,
         lsu_cmd: sink_data.lsu_cmd,
+        csr_cmd: sink_data.csr_cmd,
+        csr_id: sink_data.csr_id,
+        csr_wdata: sink_data.csr_wdata,  // TODO: Implement forwarding logic.
+        csr_wvalid: sink_data.csr_wvalid,
         is_op32: sink_data.is_op32,
         is_rvc: sink_data.is_rvc,
         inst: sink_data.inst,
@@ -75,6 +89,17 @@ module overisc_exec
       .imm(sink_data.imm),
       .valid(bru_valid_tmp),
       .tpc(bru_tpc)
+  );
+
+  overisc_csr #(
+      .MHARTID(MHARTID)
+  ) i_csr (
+      .raddr (sink_data.csr_id),
+      .rdata (csr_rdata),
+      .waddr (wb_data.csr_id),
+      .wvalid(wb.valid && wb_data.csr_wvalid),
+      .wdata (wb_data.csr_wdata),
+      .*
   );
 
 endmodule
