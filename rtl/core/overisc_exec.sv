@@ -7,7 +7,7 @@ module overisc_exec
     parameter logic [XLEN-1:0] MHARTID = '0
 ) (
     input clk,
-    // input rst,
+    input rst,
 
     overisc_pipe_if.sink   ex_sink,
     overisc_pipe_if.source ex_source,
