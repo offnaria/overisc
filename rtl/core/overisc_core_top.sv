@@ -65,7 +65,7 @@ module overisc_core_top
 
   overisc_ifu #() i_ifu (
       .ifu_sink(pcgen_source),
-      .kill(bru_valid),
+      .kill(bru_valid || trap_valid),
       .*
   );
 
@@ -74,7 +74,7 @@ module overisc_core_top
   ) i_skbuf_ifpd (
       .sink  (ifu_source),
       .source(predec_sink),
-      .kill  (bru_valid),
+      .kill  (bru_valid || trap_valid),
       .*
   );
 
@@ -86,13 +86,13 @@ module overisc_core_top
   ) i_fb (
       .sink  (predec_source),
       .source(fb_source),
-      .kill  (bru_valid),
+      .kill  (bru_valid || trap_valid),
       .*
   );
 
   overisc_dec #() i_dec (
       .dec_sink(fb_source),
-      .kill(bru_valid),
+      .kill(bru_valid || trap_valid),
       .*
   );
 
@@ -101,7 +101,7 @@ module overisc_core_top
   ) i_slice_idex (
       .sink  (dec_source),
       .source(ex_sink),
-      .kill  (bru_valid),
+      .kill  (bru_valid || trap_valid),
       .*
   );
 
@@ -109,7 +109,7 @@ module overisc_core_top
 
   overisc_lsu #() i_lsu (
       .lsu_sink(ex_source),
-      .kill('0),
+      .kill(trap_valid),
       .*
   );
 
@@ -118,7 +118,7 @@ module overisc_core_top
   ) i_slice_mawb (
       .sink  (lsu_source),
       .source(wb),
-      .kill  ('0),
+      .kill  (trap_valid),
       .*
   );
 
@@ -136,7 +136,7 @@ module overisc_core_top
     lsu_data = lsu_source_t'(lsu_source.data);
     wb_data = lsu_source_t'(wb.data);
 
-    trap_valid = wb_data.trap_valid;
+    trap_valid = wb.valid && wb_data.trap_valid;
     trap_vec = csrs.mtvec;
 
     trace = '0;
