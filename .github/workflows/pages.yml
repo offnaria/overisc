@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes the results page (charts of docs/results/*.csv per commit) to GitHub Pages.
+# Pages must be enabled with Source "GitHub Actions" (Settings -> Pages).
+name: Results page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/results/**
+      - sw/scripts/results_site.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the page
+        run: python3 sw/scripts/results_site.py docs/results site --repo-url "${{ github.server_url }}/${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
