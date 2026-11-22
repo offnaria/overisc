@@ -89,12 +89,25 @@ module overisc_lsu
     endcase
   endfunction
 
-  function automatic logic [XLEN-1:0] adjust_rdata(lsu_bw_e bw, axi_addr_t addr, axi_data_t data);
+  function automatic logic [XLEN-1:0] adjust_rdata(lsu_bw_e bw, axi_addr_t addr, axi_data_t data,
+                                                   logic us);
     unique case (bw)
-      LSU_BW_B: return (XLEN)'(signed'(8'(data >> (addr[$clog2(AXI_STRB_W)-1:0] * 8))));
-      LSU_BW_H: return (XLEN)'(signed'(16'(data >> (addr[$clog2(AXI_STRB_W)-1:1] * 16))));
-      LSU_BW_W: return (XLEN)'(signed'(32'(data >> (addr[$clog2(AXI_STRB_W)-1:2] * 32))));
-      LSU_BW_D: return (XLEN)'(signed'(64'(data >> (addr[$clog2(AXI_STRB_W)-1:3] * 64))));
+      LSU_BW_B: begin
+        logic [7:0] tmp = 8'(data >> (addr[$clog2(AXI_STRB_W)-1:0] * 8));
+        return (us) ? (XLEN)'(tmp) : (XLEN)'(signed'(tmp));
+      end
+      LSU_BW_H: begin
+        logic [15:0] tmp = 16'(data >> (addr[$clog2(AXI_STRB_W)-1:1] * 16));
+        return (us) ? (XLEN)'(tmp) : (XLEN)'(signed'(tmp));
+      end
+      LSU_BW_W: begin
+        logic [31:0] tmp = 32'(data >> (addr[$clog2(AXI_STRB_W)-1:2] * 32));
+        return (us) ? (XLEN)'(tmp) : (XLEN)'(signed'(tmp));
+      end
+      LSU_BW_D: begin
+        logic [63:0] tmp = 64'(data >> (addr[$clog2(AXI_STRB_W)-1:3] * 64));
+        return (us) ? (XLEN)'(tmp) : (XLEN)'(signed'(tmp));
+      end
     endcase
   endfunction
   /* verilator lint_on UNUSEDSIGNAL */
@@ -193,7 +206,8 @@ module overisc_lsu
       default: ;
     endcase
 
-    load_value = adjust_rdata(sink_data.lsu_cmd.bw, dbus_araddr, dbus_rdata_w);  // TODO
+    load_value = adjust_rdata(sink_data.lsu_cmd.bw, dbus_araddr, dbus_rdata_w,
+                              sink_data.lsu_cmd.us);  // TODO
 
     source_data = '{
         load_value: load_value,
