@@ -3,7 +3,7 @@
 // CTest registers one run per riscv-test x seed x memory profile (sim/CMakeLists.txt).
 //
 // usage: test_core --elf <path> [--seed <n>] [--profile <name>] [--max-cycles <n>]
-//                  [--fst <file>] [--konata <file>] [--trace-rules-only] [Catch2 options]
+//                  [--fst <file>] [--konata <file>] [--cosim] [--trace-rules-only] [Catch2 options]
 // The waveform can also be requested with the OVERISC_FST environment variable.
 // --konata writes a Kanata log (Konata viewer); whether to write one is up to the caller
 // (`make run`, the CTest regression). Needs the build option OVERISC_KONATA (on by default).
@@ -12,6 +12,8 @@
 // that was not killed. --trace-rules-only checks just that and the absence of an ERROR
 // (setup failure, AXI protocol violation), not that the program passes; the `trace-rules`
 // CTests use it with --konata /dev/null.
+// --cosim compares every commit record against Spike (sim/cosim/cosim.h) and requires no
+// mismatch; needs a build with Spike (make spike).
 #include <catch2/catch_session.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cinttypes>
@@ -20,6 +22,9 @@
 
 #include "Vtb_core.h"
 #include "konata_dpi.h"
+#ifdef OVERISC_HAVE_COSIM
+#include "cosim_dpi.h"
+#endif
 #include "sim_run.h"
 
 namespace {
@@ -32,6 +37,7 @@ struct Args {
   std::string fst;
   std::string konata;
   bool trace_rules_only = false;
+  bool cosim = false;
 } g_args;
 
 }  // namespace
@@ -56,6 +62,12 @@ TEST_CASE("program passes on the core", "[core]") {
     opt.plusargs.push_back("+konata=" + g_args.konata);
   }
 
+  if (g_args.cosim) opt.plusargs.push_back("+cosim");
+#ifdef OVERISC_HAVE_COSIM
+  cosim_reset_run_info();
+#else
+  REQUIRE_FALSE(g_args.cosim);  // built without Spike
+#endif
   konata_reset_run_info();
   const SimResult r = run_clocked<Vtb_core>(opt);
   INFO("elf=" << g_args.elf << " seed=" << g_args.seed << " profile=" << g_args.profile);
@@ -68,6 +80,15 @@ TEST_CASE("program passes on the core", "[core]") {
   } else {
     CHECK(r.kind == SimResultKind::kPass);
   }
+#ifdef OVERISC_HAVE_COSIM
+  if (g_args.cosim) {
+    const CosimRunInfo& c = cosim_run_info();
+    INFO("co-simulation: " << c.steps << " commits matched Spike");
+    REQUIRE(c.enabled);
+    CHECK_FALSE(c.mismatch);
+    CHECK(c.steps > 0);
+  }
+#endif
   if (konata_run_info().opened) {
     INFO("Kanata trace rule violations (details above)");
     CHECK(konata_run_info().violations == 0);
@@ -84,6 +105,7 @@ int main(int argc, char* argv[]) {
              Opt(g_args.max_cycles, "n")["--max-cycles"]("cycle limit") |
              Opt(g_args.fst, "file")["--fst"]("write an FST waveform") |
              Opt(g_args.konata, "file")["--konata"]("write a Kanata log (Konata viewer)") |
+             Opt(g_args.cosim)["--cosim"]("compare every commit against Spike") |
              Opt(g_args.trace_rules_only)["--trace-rules-only"]("require only a clean trace, not a pass");
   session.cli(cli);
   if (const int rc = session.applyCommandLine(argc, argv); rc != 0) return rc;

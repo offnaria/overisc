@@ -27,6 +27,11 @@ class SimMemory {
   void read(uint64_t addr, uint8_t* dst, size_t len) const;
   void write(uint64_t addr, const uint8_t* src, size_t len);
 
+  // Host pointer to the byte at addr, valid for the rest of its 4 KiB page and for the lifetime
+  // of this object (allocates the page). For models that access memory directly (Spike).
+  uint8_t* host_ptr(uint64_t addr);
+  static constexpr uint64_t page_size() { return kPageSize; }
+
   // Drops all contents (regions are kept).
   void clear() { pages_.clear(); }
 

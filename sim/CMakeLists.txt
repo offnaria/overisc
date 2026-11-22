@@ -21,6 +21,7 @@ set(RISCV_PREFIX "riscv64-linux-" CACHE STRING "RISC-V toolchain prefix (may inc
 set(SPIKE_HOME ${OVERISC_ROOT}/build/spike/install CACHE PATH "Spike install directory (make spike)")
 option(OVERISC_KONATA "Hook the Kanata logger to the core (needs the core's trace signal)" ON)
 option(OVERISC_KONATA_REGRESSION "Write Kanata logs in the riscv-tests regression" ON)
+option(OVERISC_COSIM_REGRESSION "Compare the riscv-tests regression against Spike (needs the core's commit records)" OFF)
 option(OVERISC_KONATA_REGRESSION_KEEP "Keep the regression's Kanata logs (OFF: /dev/null, only check the trace rules)" ON)
 
 find_package(verilator REQUIRED HINTS $ENV{VERILATOR_ROOT})
@@ -61,6 +62,36 @@ if(SPIKE_DISASM AND SPIKE_RISCV)
   target_link_libraries(overisc_sim PUBLIC ${SPIKE_DISASM} ${SPIKE_RISCV})
 else()
   message(STATUS "Spike not found in ${SPIKE_HOME}; Kanata labels show raw encodings")
+endif()
+
+# ---- co-simulation against Spike (B7) ----
+# Needs Spike (make spike); without it the core runs without the comparison.
+if(SPIKE_DISASM AND SPIKE_RISCV)
+  add_library(overisc_cosim STATIC cosim/cosim.cc cosim/cosim_dpi.cc)
+  target_include_directories(overisc_cosim PUBLIC cosim mem)
+  target_include_directories(overisc_cosim PRIVATE ${SPIKE_HOME}/include)
+  target_link_libraries(overisc_cosim PUBLIC overisc_sim ${SPIKE_RISCV})
+  target_compile_options(overisc_cosim PRIVATE -Wall -Wextra)
+  set(OVERISC_HAVE_COSIM ON)
+
+  add_executable(test_cosim tests/cosim/test_cosim.cc)
+  target_link_libraries(test_cosim PRIVATE overisc_cosim Catch2::Catch2WithMain)
+  target_compile_definitions(test_cosim PRIVATE RVTESTS_DIR="${RVTESTS_DIR}")
+  catch_discover_tests(test_cosim PROPERTIES LABELS "unit" TIMEOUT 120)
+
+  # The SV hook alone, driven from C++ with records from a second Spike
+  add_executable(test_cosim_glue tests/cosim/test_cosim_glue.cc)
+  target_link_libraries(test_cosim_glue PRIVATE overisc_cosim Catch2::Catch2WithMain)
+  target_compile_definitions(test_cosim_glue PRIVATE RVTESTS_DIR="${RVTESTS_DIR}")
+  verilate(test_cosim_glue
+    PREFIX Vtb_cosim TOP_MODULE tb_cosim
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/cosim/tb_cosim.sv
+    VERILATOR_ARGS ${VERILATOR_WARN}
+      ${OVERISC_ROOT}/rtl/core/overisc_cfg_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_commit_pkg.sv
+      ${CMAKE_CURRENT_SOURCE_DIR}/cosim/overisc_sim_cosim.sv)
+  catch_discover_tests(test_cosim_glue PROPERTIES LABELS "verilator")
+else()
+  set(OVERISC_HAVE_COSIM OFF)
 endif()
 
 # ---- pure C++ unit tests ----
@@ -144,6 +175,13 @@ if(OVERISC_KONATA)
 else()
   set(KONATA_ARGS)
 endif()
+if(OVERISC_HAVE_COSIM)
+  set(COSIM_ARGS -DOVERISC_COSIM ${CMAKE_CURRENT_SOURCE_DIR}/cosim/overisc_sim_cosim.sv)
+  set(COSIM_LIB overisc_cosim)
+else()
+  set(COSIM_ARGS)
+  set(COSIM_LIB)
+endif()
 
 # The core simulator in two builds that differ only in the FST waveform:
 #   test_core       structs traced member by member (--trace-structs); the regression and
@@ -159,7 +197,10 @@ function(add_core_sim target)
   else()
     add_executable(${target} tests/core/test_core.cc)
   endif()
-  target_link_libraries(${target} PRIVATE overisc_sim Catch2::Catch2)
+  target_link_libraries(${target} PRIVATE overisc_sim ${COSIM_LIB} Catch2::Catch2)
+  if(OVERISC_HAVE_COSIM)
+    target_compile_definitions(${target} PRIVATE OVERISC_HAVE_COSIM)
+  endif()
   if(ARG_TRACE_STRUCTS)
     set(structs TRACE_STRUCTS)
   else()
@@ -171,7 +212,7 @@ function(add_core_sim target)
     VERILATOR_ARGS ${VERILATOR_WARN} -F ${CMAKE_CURRENT_SOURCE_DIR}/sim.f
       -GRESET_VECTOR=${CORE_RESET_VECTOR}
       --x-assign unique --x-initial unique
-      ${KONATA_ARGS})
+      ${KONATA_ARGS} ${COSIM_ARGS})
 endfunction()
 
 add_core_sim(test_core TRACE_STRUCTS)
@@ -193,9 +234,14 @@ if(EXISTS ${M0_LIST})
         else()
           set(konata)
         endif()
+        if(OVERISC_HAVE_COSIM AND OVERISC_COSIM_REGRESSION)
+          set(cosim --cosim)
+        else()
+          set(cosim)
+        endif()
         add_test(NAME "riscv-tests/${profile}/${seed}/${t}"
           COMMAND test_core --elf ${RVTESTS_DIR}/${t} --seed ${seed} --profile ${profile}
-            ${konata})
+            ${konata} ${cosim})
         set_tests_properties("riscv-tests/${profile}/${seed}/${t}" PROPERTIES
           LABELS "riscv-tests;core")
       endforeach()

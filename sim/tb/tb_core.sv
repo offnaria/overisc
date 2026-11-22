@@ -16,7 +16,7 @@ module tb_core
   axi_resp_t ibus_resp, dbus_resp;
   axil_req_t io_req;
   axil_resp_t io_resp;
-  // compared against Spike in B7
+  // compared against Spike with +cosim (OVERISC_COSIM builds)
   /* verilator lint_off UNUSEDSIGNAL */
   commit_t [NRET-1:0] commit;
   /* verilator lint_on UNUSEDSIGNAL */
@@ -68,6 +68,17 @@ module tb_core
       .clk  (clk),
       .rst  (rst),
       .trace(u_core.trace)
+  );
+`endif
+
+`ifdef OVERISC_COSIM
+  // Comparison against Spike (+cosim)
+  overisc_sim_cosim #(
+      .RESET_VECTOR(RESET_VECTOR)
+  ) u_cosim (
+      .clk   (clk),
+      .rst   (rst),
+      .commit(commit)
   );
 `endif
 

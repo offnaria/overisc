@@ -88,7 +88,8 @@ test: sim
 
 # ---- 1 本だけ実行 ----
 # make run ELF=<path> [SEED=1] [PROFILE=fast] [MAX_CYCLES=1000000] [KONATA=1] [FST=<file>]
-#          [TRACE_STRUCTS=1]
+#          [TRACE_STRUCTS=1] [COSIM=0]
+#   COSIM=1 で確定命令ごとに Spike と比較し、不一致なら直前の記録を出して止める。
 #   KONATA=1 で build/sim/konata/<名前>_<プロファイル>_s<シード>.log に Konata 用ログを出す。
 #   TRACE_STRUCTS=1 では FST の波形で構造体をメンバーごとに見られる版（test_core）を使う。
 #   Linux のような長いプログラムでは KONATA=0 TRACE_STRUCTS=0 にする（TRACE_STRUCTS=0 の版
@@ -98,6 +99,7 @@ PROFILE       ?= fast
 MAX_CYCLES    ?= 1000000
 KONATA        ?= 1
 TRACE_STRUCTS ?= 1
+COSIM         ?= 0
 FST           ?=
 RUN_KONATA     = $(SIM_BUILD)/konata/$(notdir $(ELF))_$(PROFILE)_s$(SEED).log
 RUN_SIM        = $(if $(filter 1,$(TRACE_STRUCTS)),test_core,test_core_flat)
@@ -108,7 +110,7 @@ run: sim
 	$(if $(filter 1,$(TRACE_STRUCTS)),,cmake --build $(SIM_BUILD) --target test_core_flat -j || cmake --build $(SIM_BUILD) --target test_core_flat -j)
 	$(SIM_BUILD)/$(RUN_SIM) --elf $(ELF) --seed $(SEED) --profile $(PROFILE) \
 	    --max-cycles $(MAX_CYCLES) $(if $(filter 1,$(KONATA)),--konata $(RUN_KONATA)) \
-	    $(if $(FST),--fst $(FST))
+	    $(if $(FST),--fst $(FST)) $(if $(filter 1,$(COSIM)),--cosim)
 
 # ---- OOC 合成（F2） ----
 # make syn [SYN_PERIOD=5.0] [SYN_PART=xc7a100tcsg324-1]

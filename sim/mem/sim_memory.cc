@@ -42,3 +42,12 @@ void SimMemory::write(uint64_t addr, const uint8_t* src, size_t len) {
     len -= n;
   }
 }
+
+uint8_t* SimMemory::host_ptr(uint64_t addr) {
+  auto& page = pages_[addr >> kPageBits];
+  if (!page) {
+    page = std::make_unique<Page>();
+    page->fill(0);
+  }
+  return page->data() + (addr & (kPageSize - 1));
+}

@@ -73,6 +73,7 @@ Rebuild after changing RTL with `make sim` (or `cmake --build build/sim -j`).
 make run ELF=build/riscv-tests/rv64ui-p-add                      # Konata log on
 make run ELF=build/riscv-tests/rv64ui-p-add SEED=3 PROFILE=large FST=add.fst
 make run ELF=<long program> KONATA=0 TRACE_STRUCTS=0 MAX_CYCLES=100000000   # e.g. Linux
+make run ELF=build/riscv-tests/rv64ui-p-add COSIM=1             # compare every commit with Spike
 ```
 
 The simulator comes in two builds that differ only in the FST waveform: `test_core` shows each

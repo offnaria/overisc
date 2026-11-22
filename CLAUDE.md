@@ -63,9 +63,10 @@ make lint          # コアの Verilator lint（-Wall、警告ゼロ）
 make format        # SystemVerilog を Verible で整形（既定の設定）
 make sim           # シミュレーションと試験をビルド（CMake、build/sim）
 make test          # 全試験を CTest で並列実行（例: make test CTEST_ARGS="-L unit"）。Konata 用ログは build/sim/konata/
-make run ELF=<ELF> [SEED=N] [PROFILE=fast|small|large|random] [KONATA=0|1] [TRACE_STRUCTS=0|1] [FST=out.fst]
+make run ELF=<ELF> [SEED=N] [PROFILE=fast|small|large|random] [KONATA=0|1] [TRACE_STRUCTS=0|1] [COSIM=0|1] [FST=out.fst]
                    # 1 本だけ実行。Konata 用ログは既定で build/sim/konata/ に出る。FST では既定で構造体を
                    # メンバーごとに表示（test_core）。長いプログラムでは KONATA=0 TRACE_STRUCTS=0（test_core_flat）
+                   # COSIM=1 で確定命令ごとに Spike と比較（D-44）
 make syn [SYN_PERIOD=5.0]   # コア単体の OOC 合成（Vivado、xc7a100t-1）。未コミットの変更がなければ結果を
                    # docs/results/syn.csv に追記する。Vivado の場所は VIVADO=...（既定 /tools/Xilinx/2025.2.1）
 build/sim/test_core --elf <ELF> [...] [--konata <file>] [--fst <file>]
