@@ -74,7 +74,9 @@ module overisc_exec
     ex_source.data = source_data;
     ex_sink.ready = ex_source.ready;
 
-    bru_valid = bru_valid_tmp && ex_sink.valid;
+    // TODO: Don't wait `ex_source.ready`, because it makes 
+    // Currently this is required to prevent the branch instruction here from being retired by itself.
+    bru_valid = bru_valid_tmp && ex_source.valid && ex_source.ready;
 
   end
 
