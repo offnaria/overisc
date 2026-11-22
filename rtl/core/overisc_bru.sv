@@ -9,8 +9,8 @@ module overisc_bru
     input [XLEN-1:0] x1,
     input [XLEN-1:0] x2,
     input [XLEN-1:0] imm,
-    output valid,
-    output [XLEN-1:0] tpc  // target PC
+    output logic valid,
+    output logic [XLEN-1:0] tpc  // target PC
 );
 
   logic [BRU_BGEU:BRU_JAL] valid_tmp;

@@ -12,8 +12,8 @@ module overisc_exec
     overisc_pipe_if.sink   ex_sink,
     overisc_pipe_if.source ex_source,
 
-    output bru_valid,
-    output [XLEN-1:0] bru_tpc,
+    output logic bru_valid,
+    output logic [XLEN-1:0] bru_tpc,
 
     overisc_pipe_if.monitor wb,
 

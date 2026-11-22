@@ -8,7 +8,7 @@ module overisc_alu
     input [XLEN-1:0] opa,
     input [XLEN-1:0] opb,
     input is_op32,
-    output [XLEN-1:0] rslt
+    output logic [XLEN-1:0] rslt
 );
 
   logic [XLEN-1:0] alu_tmp[ALU_ADD:ALU_AND];
