@@ -93,10 +93,14 @@ jobs:
       - name: Tests (except the core regression; includes the trace-rules checks)
         run: ctest --test-dir build/sim -j"$(nproc)" --output-on-failure -LE riscv-tests
 
-      - name: riscv-tests regression on the core (informational until M0)
+      # Suites that pass are required; add a suite here once it passes (CLAUDE.md).
+      - name: riscv-tests regression on the core (required suites)
+        run: ctest --test-dir build/sim -j"$(nproc)" --output-on-failure -L riscv-tests -R '/rv64ui-p-'
+
+      - name: riscv-tests regression on the core (other suites, informational until M0)
         id: regression
         continue-on-error: true
-        run: ctest --test-dir build/sim -j"$(nproc)" -L riscv-tests --output-junit regression.xml
+        run: ctest --test-dir build/sim -j"$(nproc)" -L riscv-tests -E '/rv64ui-p-' --output-junit regression.xml
 
       - name: Regression summary
         if: always()
