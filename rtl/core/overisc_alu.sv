@@ -21,7 +21,7 @@ module overisc_alu
     alu_tmp[ALU_SLTU] = (alu_cmd[ALU_SLTU]) ? XLEN'(opa < opb) : '0;
     alu_tmp[ALU_XOR] = (alu_cmd[ALU_XOR]) ? opa ^ opb : '0;
     alu_tmp[ALU_SRL] = (alu_cmd[ALU_SRL]) ? opa >> opb[5:0] : '0;
-    alu_tmp[ALU_SRA] = (alu_cmd[ALU_SRA]) ? XLEN'(signed'({opa[XLEN-1], opa}) >> opb[5:0]) : '0;
+    alu_tmp[ALU_SRA] = (alu_cmd[ALU_SRA]) ? XLEN'(signed'(opa) >>> opb[5:0]) : '0;
     alu_tmp[ALU_OR] = (alu_cmd[ALU_OR]) ? opa | opb : '0;
     alu_tmp[ALU_AND] = (alu_cmd[ALU_AND]) ? opa & opb : '0;
 
