@@ -133,6 +133,9 @@ otherwise the encoding); wrong-path instructions flushed before F2 show only the
 
 ## Synthesis results
 
+Charts of the recorded results per commit: <https://offnaria.github.io/overisc/>
+(published from `main` by `.github/workflows/pages.yml`).
+
 ```sh
 make syn                 # out-of-context synthesis, place and route of the core (Vivado)
 make syn SYN_PERIOD=6.0  # another clock constraint
