@@ -131,6 +131,20 @@ Open the log in Konata. Stages are `F0 F1 F2 FB D X M W`. Labels show the PC and
 instruction reached F2, its disassembly (Spike's disassembler if Spike is built with `make spike`,
 otherwise the encoding); wrong-path instructions flushed before F2 show only the PC.
 
+## Synthesis results
+
+```sh
+make syn                 # out-of-context synthesis, place and route of the core (Vivado)
+make syn SYN_PERIOD=6.0  # another clock constraint
+```
+
+The core is built for xc7a100t-1 (`SYN_PART`, default `xc7a100tcsg324-1`) with a clock period
+constraint (`SYN_PERIOD`, default 5.0 ns), and Fmax is estimated as 1000 / (period - WNS) over the
+paths between registers. Reports go to `build/syn/`. When tracked files have no uncommitted
+changes, the summary (Fmax, WNS, LUT, FF, DSP, BRAM) is added to `docs/results/syn.csv` under the
+current commit, so commit the CSV to keep the history. Set `VIVADO` to use another Vivado
+(default `/tools/Xilinx/2025.2.1/Vivado/bin/vivado`).
+
 ## License
 
 Hardware (RTL, synthesis scripts, documentation) is licensed under CERN-OHL-P-2.0,

@@ -10,6 +10,7 @@
 #   make test         全試験を CTest で並列実行（例: make test CTEST_ARGS="-L unit"）
 #   make run ELF=...  1 本をコアで実行（Konata 用ログを出す。下の run の説明を参照）
 #   make format-check 整形済みかどうかだけ確認（CI 用）
+#   make syn          コア単体の OOC 合成（Vivado）。結果を docs/results/syn.csv に記録
 #   make clean        build/ を削除（.tools/ は残す）
 
 ROOT  := $(abspath .)
@@ -108,6 +109,23 @@ run: sim
 	$(SIM_BUILD)/$(RUN_SIM) --elf $(ELF) --seed $(SEED) --profile $(PROFILE) \
 	    --max-cycles $(MAX_CYCLES) $(if $(filter 1,$(KONATA)),--konata $(RUN_KONATA)) \
 	    $(if $(FST),--fst $(FST))
+
+# ---- OOC 合成（F2） ----
+# make syn [SYN_PERIOD=5.0] [SYN_PART=xc7a100tcsg324-1]
+#   コア単体を OOC で合成・配置・配線し、レポートを build/syn/ に出す。
+#   作業ツリーに未コミットの変更がなければ、結果を docs/results/syn.csv に追記する。
+VIVADO     ?= /tools/Xilinx/2025.2.1/Vivado/bin/vivado
+SYN_PART   ?= xc7a100tcsg324-1
+SYN_PERIOD ?= 5.0
+SYN_BUILD  := $(BUILD)/syn
+
+.PHONY: syn
+syn:
+	mkdir -p $(SYN_BUILD)
+	cd $(SYN_BUILD) && $(VIVADO) -mode batch -nojournal -log vivado.log \
+	    -source $(ROOT)/syn/ooc.tcl -tclargs flist $(ROOT)/rtl/core/core.f top $(CORE_TOP) \
+	    part $(SYN_PART) period $(SYN_PERIOD) out $(SYN_BUILD) result $(SYN_BUILD)/result.json
+	python3 $(ROOT)/syn/record.py $(SYN_BUILD)/result.json $(ROOT)/docs/results/syn.csv
 
 # ---- format ----
 VERIBLE_FORMAT ?= verible-verilog-format
