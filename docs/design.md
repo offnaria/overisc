@@ -287,6 +287,7 @@ RESP (cache slot -> fetch/LSU): rdata, id, err(af/hwe)
 
 ### 7.3 CLINT と時間（協調シミュレーションの要点）
 - mtime は DUT のサイクル数から進める（N サイクルごとに +1）。その周波数を DT の `timebase-frequency` に
+- time CSR はコアへの入力 `mtime`（ACLINT から、64 ビット）を読む。トラップして OpenSBI に代わりに読ませる版と性能を比べられるようにする（D-46）
 - **Spike 側の時間は使わない**: CLINT と time CSR の読み出し値は DUT から注入、タイマー/ソフトウェア割り込みは DUT が受け付けたタイミングで Spike の mip を設定
 
 ### 7.4 UART
