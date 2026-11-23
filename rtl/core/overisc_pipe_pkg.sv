@@ -5,7 +5,7 @@
 // without deep diving into the structure.
 
 package overisc_pipe_pkg;
-  import overisc_cfg_pkg::*, overisc_trace_pkg::trace_id_t;
+  import overisc_cfg_pkg::*, overisc_trace_pkg::trace_id_t, overisc_commit_pkg::commit_mem_t;
 
   // Actual structures
   `define PCGEN_SOURCE_T \
@@ -47,7 +47,8 @@ package overisc_pipe_pkg;
 
   `define LSU_SOURCE_T \
     logic [XLEN-1:0] load_value; \
-    logic is_misaligned
+    logic is_misaligned; \
+    commit_mem_t commit_mem
 
   // Typedefs
   typedef enum int {

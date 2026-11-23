@@ -2,7 +2,8 @@
 // Load Store Unit of Overisc core.
 
 module overisc_lsu
-  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_pipe_pkg::*;
+  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_pipe_pkg::*, overisc_csr_priv_pkg::*;
+  import overisc_commit_pkg::commit_mem_t;
 #(
 
 ) (
@@ -33,6 +34,9 @@ module overisc_lsu
   state_e state, state_w;
   logic killed, killed_w;
   logic is_ma, is_ma_w;
+  logic trapped, trapped_w;
+  exception_cause_e ecause, ecause_w;
+  commit_mem_t commit_mem, commit_mem_w;
 
   // dbus
   logic dbus_awvalid, dbus_awvalid_w;
@@ -117,6 +121,9 @@ module overisc_lsu
     state_w = state;
     killed_w = killed;
     is_ma_w = is_ma;
+    trapped_w = trapped;
+    ecause_w = ecause;
+    commit_mem_w = commit_mem;
     dbus_awvalid_w = dbus_awvalid;
     dbus_awaddr_w = dbus_awaddr;
     dbus_awsize_w = dbus_awsize;
@@ -147,9 +154,11 @@ module overisc_lsu
         dbus_araddr_w = axi_addr_t'(sink_data_w.alu_rslt);
         dbus_arsize_w = axi_size_t'(sink_data_w.lsu_cmd.bw);
         is_ma_w = is_misaligned(sink_data_w.lsu_cmd.bw, axi_addr_t'(sink_data_w.alu_rslt));
+        trapped_w = sink_data_w.trap_valid || is_ma_w;
+        ecause_w = (sink_data_w.trap_valid) ? exception_cause_e'(sink_data_w.trap_cause) : (sink_data_w.lsu_cmd.load) ? ECAUSE_LOAD_MISSALIGNED : ECAUSE_STORE_MISSALIGNED; // TODO: Add page/access faults.
         if (sink_ready && lsu_sink.valid && !kill) begin
           // TODO: Support AMO. To ease implementation, do LOAD first.
-          if (is_ma_w) begin
+          if (trapped_w) begin
             state_w = WAIT;
           end else if (sink_data_w.lsu_cmd.load) begin  // LOAD
             dbus_arvalid_w = 1'b1;
@@ -198,6 +207,15 @@ module overisc_lsu
         end
       end
       WAIT: begin
+        commit_mem_w = '{
+            valid: sink_data.lsu_cmd.load || sink_data.lsu_cmd.store,
+            vaddr: sink_data.alu_rslt,
+            paddr: axi_addr_t'(sink_data.alu_rslt),
+            rmask: 8'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt),
+            wmask: 8'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt),
+            rdata: dbus_rdata_w[64*sink_data.alu_rslt[3]+:64],
+            wdata: 64'(sink_data.x2 << (8 * sink_data.alu_rslt[2:0]))
+        };
         source_valid = 1'b1;
         if (lsu_source.ready) begin
           state_w = IDLE;
@@ -212,6 +230,7 @@ module overisc_lsu
     source_data = '{
         load_value: load_value,
         is_misaligned: is_ma,
+        commit_mem: commit_mem_w,
         alu_rslt: sink_data.alu_rslt,
         csr_rdata: sink_data.csr_rdata,
         rs1: sink_data.rs1,
@@ -234,8 +253,8 @@ module overisc_lsu
         is_mret: sink_data.is_mret,
         is_rvc: sink_data.is_rvc,
         inst: sink_data.inst,
-        trap_valid: sink_data.trap_valid,
-        trap_cause: sink_data.trap_cause,
+        trap_valid: trapped,
+        trap_cause: ecause,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id
@@ -285,6 +304,9 @@ module overisc_lsu
     state <= state_w;
     killed <= killed_w;
     is_ma <= is_ma_w;
+    trapped <= trapped_w;
+    ecause <= ecause_w;
+    commit_mem <= commit_mem_w;
     dbus_awvalid <= dbus_awvalid_w;
     dbus_awaddr <= dbus_awaddr_w;
     dbus_awsize <= dbus_awsize_w;

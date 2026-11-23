@@ -49,6 +49,8 @@ module overisc_core_top
 
   // debug
   trace_t trace;
+  logic [63:0] commit_order, commit_order_w;
+  logic [XLEN-1:0] wb_value;
   logic [XLEN-1:0] pcgen_npc;
   trace_id_t pcgen_nid;
   pcgen_source_t pcgen_data;
@@ -124,7 +126,7 @@ module overisc_core_top
 
   always_comb begin
     // setup
-
+    commit_order_w = commit_order;
 
     // logic
     pcgen_data = pcgen_source_t'(pcgen_source.data);
@@ -154,8 +156,42 @@ module overisc_core_top
     trace.redirect = bru_valid || trap_valid;  // TODO: Add other causes.
     trace.redirect_id = (trap_valid) ? wb_data.id : ex_data.id;  // TODO
 
+    if (wb.hs()) begin
+      commit_order_w = commit_order + 'd1;
+    end
+    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;
+
     // output
-    commit = '{default: '0};
+    commit[0] = '{
+        valid: wb.hs(),
+        order: commit_order,
+        pc: wb_data.pc,
+        insn: wb_data.inst,
+        is_rvc: wb_data.is_rvc,
+        priv: PRIV_M,  // TODO
+        trap: '{
+            valid: wb_data.trap_valid,
+            cause: {1'b0, (XLEN - 6)'(0), wb_data.trap_cause},
+            tval: '0  // TODO
+        },
+        rd: '{valid: wb_data.wb_en, addr: wb_data.rd, data: wb_value},
+        mem: wb_data.commit_mem,
+        csr: '{
+            valid: wb_data.csr_wvalid,
+            addr: wb_data.csr_id,
+            wdata: wb_data.csr_wdata
+        },  // TODO
+        inject: '0  // TODO: Assert when reading mcycle, minstret, cycle, time, instret.
+    };
+
+  end
+
+  always_ff @(posedge clk) begin
+    commit_order <= commit_order_w;
+
+    if (rst) begin
+      commit_order <= '0;
+    end
   end
 
   // TODO: Remove this block once implementation completed.
