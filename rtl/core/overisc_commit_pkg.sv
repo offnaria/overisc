@@ -24,10 +24,12 @@ package overisc_commit_pkg;
     logic               valid;
     logic [XLEN-1:0]    vaddr;
     logic [PADDR_W-1:0] paddr;
-    logic [7:0]         rmask;  // aligned by vaddr[2:0]; AMOs set both rmask and wmask
-    logic [7:0]         wmask;
-    logic [XLEN-1:0]    rdata;  // aligned 8 bytes before extraction
-    logic [XLEN-1:0]    wdata;
+    // Byte lanes of the XLEN/8-byte block that holds the access (lane = vaddr[$clog2(XLEN/8)-1:0]
+    // for the first byte); AMOs set both rmask and wmask
+    logic [XLEN/8-1:0]  rmask;
+    logic [XLEN/8-1:0]  wmask;
+    logic [XLEN-1:0]    rdata;  // the block as read, before extraction and sign extension
+    logic [XLEN-1:0]    wdata;  // the block as written (store data shifted into its lanes)
   } commit_mem_t;
 
   typedef struct packed {
