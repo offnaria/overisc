@@ -51,6 +51,23 @@ uint64_t byte_mask(uint8_t lanes) {
   return m;
 }
 
+// mtvec with MODE fixed to direct: BASE is writable, bits 1:0 read as 0 (D-45). Spike's own
+// mtvec also accepts the vectored mode.
+class direct_tvec_csr_t : public csr_t {
+ public:
+  direct_tvec_csr_t(processor_t* const proc, const reg_t addr) : csr_t(proc, addr) {}
+  reg_t read() const noexcept override { return val_; }
+
+ protected:
+  bool unlogged_write(const reg_t val) noexcept override {
+    val_ = val & ~reg_t{3};
+    return true;
+  }
+
+ private:
+  reg_t val_ = 0;
+};
+
 }  // namespace
 
 // Spike's processor on its own memory (simif_t is how the processor reaches memory).
@@ -72,6 +89,12 @@ class SpikeModel : public simif_t {
     auto& csrs = proc_->get_state()->csrmap;
     for (const uint16_t addr : c.removed_csrs) csrs.erase(addr);
     csrs[CSR_MARCHID] = std::make_shared<const_csr_t>(proc_.get(), CSR_MARCHID, c.marchid);
+    if (!c.mtvec_vectored) {
+      // traps read state.mtvec, CSR instructions the table: replace both
+      auto mtvec = std::make_shared<direct_tvec_csr_t>(proc_.get(), CSR_MTVEC);
+      proc_->get_state()->mtvec = mtvec;
+      csrs[CSR_MTVEC] = mtvec;
+    }
   }
   ~SpikeModel() override {
     proc_.reset();

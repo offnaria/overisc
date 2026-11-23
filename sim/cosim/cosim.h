@@ -66,10 +66,11 @@ struct CosimConfig {
   uint64_t mhartid = 0;
   size_t history = 16;  // records shown before a mismatch
   // Spike's CSRs that the core does not implement (accesses raise an illegal-instruction
-  // exception on both). Default: the debug triggers (Sdtrig) and mcountinhibit. Proposed in
-  // B8 (open issue 1 in docs/m0-tasks.md); to be recorded in docs/decisions.md.
+  // exception on both). Default: the debug triggers (Sdtrig) and mcountinhibit (D-45).
+  // Spike's sources are not modified; its CSR table is adjusted after construction.
   std::vector<uint16_t> removed_csrs = {0x320, 0x7a0, 0x7a1, 0x7a2, 0x7a3, 0x7a4, 0x7a8};
-  uint64_t marchid = 0;  // Spike's own is 5
+  uint64_t marchid = 0;         // Spike's own is 5
+  bool mtvec_vectored = false;  // false: mtvec MODE is fixed to direct (bits 1:0 read as 0)
 };
 
 class SpikeModel;  // Spike behind a pimpl, so that users do not need Spike's headers

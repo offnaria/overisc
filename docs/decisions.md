@@ -276,3 +276,10 @@
 - **理由**: Spike を改造せずに、インストールしたヘッダとライブラリだけで組める。Spike は読み込んだ値を記録しないが、普通のロードなら実行後のメモリから分かる。記録の形を Spike から作るので、コアの記録を照合する基準が 1 か所にまとまる
 - **代償**: AMO の読み出し値（`mem.rdata`）は比べない（rd の比較でまかなう）。コミットログの出力（`/dev/null` に捨てる）の分だけ Spike が遅くなる。物理アドレスは M0 では仮想アドレスと同じであることだけを確かめる（Sv39 で変換結果との比較が要る）。割り込みは未対応
 - **代替案**: Spike を改造してフックを足す（Ibex や CVA6 の方式）、`sim_t` ごと動かして HTIF を使う
+
+## D-45 M0 の CSR の一覧と、Spike の CSR を DUT に合わせる方法（未決事項 1）
+- **決定**: M0 の DUT は次の CSR を持ち、それ以外へのアクセスは不正命令例外にする。mstatus（書けるのは MIE と MPIE、MPP は 11 に固定）、misa（`0x8000000000001101`、書き込みは無視）、mie（MSIE、MTIE、MEIE）、mip（書けるビットなし）、mtvec（**ダイレクトモードのみ**。bit1:0 は 0 に固定）、mscratch、mepc（bit1:0 は 0）、mcause と mtval（64 ビットすべて書ける）、mhartid、mvendorid / marchid / mimpid / mconfigptr（0）、mcycle、minstret、mhpmcounter3〜31 と mhpmevent3〜31（0 固定）、cycle / time / instret（読み出しのみ。読み出し値は Spike に注入）。Spike（`--priv=m`、PMP 0 個）は、Spike のソースを変えずに、比較の側（`sim/cosim/cosim.cc`）で生成後に CSR の表を調整して合わせる。外すのは `mcountinhibit` とトリガー（`tselect`、`tdata1`〜`3`、`tinfo`、`mcontext`）、`marchid` は 0 に上書き、mtvec はダイレクトモードのみの CSR に差し替える
+- **理由**: 仕様上必須の CSR はすべて持ち、省略できるもの（`mcountinhibit`、Sdtrig）は持たない。値と書けるビットは Spike の構成から取り出したものに合わせた。ベクタモードは割り込みでしか効かず、目標のソフトウェア（OpenSBI、Linux）は使わない。ダイレクトモードのみなら、割り込みのときの飛び先の加算がいらない。Spike の CSR は公開されている表（`state.csrmap`）と `state.mtvec` から差し替えられるので、サードパーティーのコードを改造せずに済む
+- **代償**: ベクタモードを使うソフトウェアは動かない。riscv-arch-test などでは、DUT の構成として「ダイレクトモードのみ」を伝える必要がある
+- **代替案**: ベクタモードも実装する（Spike はそのままで一致する）、Spike のソースを改造する
+- **見直す条件**: 割り込みの遅延を詰めたくなったとき。S モードを入れる段階（M2）で stvec も同じ扱いにする

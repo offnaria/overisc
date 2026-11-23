@@ -189,3 +189,52 @@ TEST_CASE("a mismatch report shows the preceding commits", "[cosim]") {
   CHECK_THAT(out.error, Catch::Matchers::ContainsSubstring("core:  #30 "));
   CHECK_THAT(out.error, Catch::Matchers::ContainsSubstring("spike: #30 "));
 }
+
+namespace {
+
+// Runs a short program (32-bit instructions at the reset vector) and returns its records.
+std::vector<CommitRecord> run_program(const std::vector<uint32_t>& prog, const CosimConfig& cfg = {}) {
+  Cosim c{cfg};
+  c.memory().add_region(kDramBase, kDramSize);
+  for (size_t i = 0; i < prog.size(); i++) {
+    uint8_t b[4];
+    for (int k = 0; k < 4; k++) b[k] = static_cast<uint8_t>(prog[i] >> (8 * k));
+    c.memory().write(kDramBase + 4 * i, b, 4);
+  }
+  std::vector<CommitRecord> v;
+  for (size_t i = 0; i < prog.size(); i++) v.push_back(c.step_ref());
+  return v;
+}
+
+constexpr uint32_t csrrwi(uint16_t csr, uint32_t uimm) { return (uint32_t{csr} << 20) | (uimm << 15) | (5u << 12) | 0x73; }
+constexpr uint32_t csrrs(uint16_t csr, uint32_t rd) { return (uint32_t{csr} << 20) | (2u << 12) | (rd << 7) | 0x73; }
+
+}  // namespace
+
+TEST_CASE("Spike's CSRs follow the M0 core (D-45)", "[cosim]") {
+  SECTION("mtvec is direct only") {
+    const auto r = run_program({csrrwi(0x305, 0x1d)});
+    REQUIRE(r[0].csr_valid);
+    CHECK(r[0].csr_wdata == 0x1c);
+  }
+  SECTION("mtvec accepts the vectored mode when configured") {
+    CosimConfig cfg;
+    cfg.mtvec_vectored = true;
+    const auto r = run_program({csrrwi(0x305, 0x1d)}, cfg);
+    REQUIRE(r[0].csr_valid);
+    CHECK(r[0].csr_wdata == 0x1d);
+  }
+  SECTION("marchid reads 0") {
+    const auto r = run_program({csrrs(0xf12, 5)});
+    REQUIRE(r[0].rd_valid);
+    CHECK(r[0].rd_data == 0);
+  }
+  SECTION("removed CSRs raise an illegal-instruction exception") {
+    for (const uint16_t csr : {0x320, 0x7a0, 0x7a1, 0x7a2, 0x7a3, 0x7a4, 0x7a8}) {
+      INFO(csr);
+      const auto r = run_program({csrrs(csr, 5)});
+      CHECK(r[0].trap_valid);
+      CHECK(r[0].trap_cause == 2);
+    }
+  }
+}

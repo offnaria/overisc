@@ -48,7 +48,7 @@ A3（AXI 側）と A4 はテストベンチ（B）の入口なので、先に構
 | B5 | （マスタ側の検査は B2 の C++ slave で実施済み。残りは SVA 化と REQ/RESP の検査）AXI の規則を検査するアサーション（valid は受理まで保持・内容不変、未発行の ID への応答がない、など）をコアの 3 ポートに bind で付ける。コア内部の REQ/RESP にも ready/valid の検査を付ける | C | A3, B4 |
 | B6 | ✅ Spike をサブモジュールで取り込み（D-32）、ビルドしてライブラリとしてリンク | C | — |
 | B7 | ✅（D-44。`--cosim` / `make run COSIM=1`。コアが `commit` を駆動すれば使える。riscv-tests の回帰試験では `OVERISC_COSIM_REGRESSION` で有効にする）確定命令ごとに Spike を 1 命令進めて比較（PC、命令、例外、rd 書き込み、メモリ、CSR 書き込み）。不一致時に直前 N 命令の記録を出力 | C | A4, B6 |
-| B8 | M0 用の Spike 構成を DUT に合わせる（下記「未決事項 1」） | U/C | B7 |
+| B8 | ✅（D-45）M0 用の Spike 構成を DUT に合わせる（下記「未決事項 1」） | U/C | B7 |
 | B9 | ✅ テストベンチ自身の試験: ダミーのマスタでメモリモデルを叩き、ランダム遅延下で読み書きが正しいこと | C | B2 |
 | B12 | ✅ Konata の trace の決まりを試験にする（`--konata` を付けた実行は違反で FAIL、ラベル `trace-rules` で全 riscv-tests を 2 万サイクルずつ流し、PASS は問わず違反と ERROR がないことを確かめる。CI で必須） | C | B10 |
 | B11 | ✅ `overisc_reg_slice` / `overisc_skid_buffer` の単体試験（ランダムな ready/valid、順序、出力側の規則、全スループット、skid の ready が組み合わせでつながらないこと） | C | — |
@@ -78,7 +78,7 @@ A3（AXI 側）と A4 はテストベンチ（B）の入口なので、先に構
 
 | ID | 内容 | 担当 | 依存 |
 |---|---|---|---|
-| D1 | （mtvec、mepc、mcause、mhartid のみ）CSR ファイル: mstatus, mtvec, mepc, mcause, mtval, mhartid, misa, mscratch（+ 未決事項 1 の結果） | U | A2 |
+| D1 | （mtvec、mepc、mcause、mhartid のみ）CSR ファイル: mstatus, mtvec, mepc, mcause, mtval, mhartid, misa, mscratch（+ D-45 の一覧） | U | A2 |
 | D2 | （CSR 命令は済み。**未実装の CSR は 0 を読み書きを無視しており、不正命令例外にならない**）CSR 命令（CSRRW/S/C と即値版）、未実装 CSR と書き込み禁止 CSR への書き込みで不正命令例外 | U | D1 |
 | D3 | （ECALL のみ）トラップ: ECALL、不正命令、ミスアライン（命令/ロード/ストア）、W で確定して全フラッシュ | U | D1, C9 |
 | D4 | （MRET と FENCE.I は rv64ui で動作）MRET、CSR 書き込み、FENCE.I の「確定後に全フラッシュして再フェッチ」 | U | D3 |
@@ -119,5 +119,5 @@ riscv-tests はパイプラインのハザードやストール/フラッシュ�
 
 ## 未決事項
 
-1. **Spike と DUT の CSR の差**（B8。B7 の段階で実物を確認してから決める）: `p` 環境の初期化は satp、pmpaddr0/pmpcfg0、medeleg/mideleg、mie などに書き込み、例外なら読み飛ばす。M0 の DUT はこれらを持たないので、Spike を `--priv=msu --pmpregions=8` で動かすと最初の数命令で不一致になる。案: M0 中は Spike を `--priv=m` / PMP 0 個にし、それでも Spike 側に残る CSR（mie など）は DUT に 0 固定で足す
+1. ~~**Spike と DUT の CSR の差**~~ → D-45 で決定（M0 の CSR の一覧、Spike は比較の側で CSR の表を調整、mtvec はダイレクトモードのみ）
 決定済み: `rv64ui-p-ma_data` の除外（D-31）、Spike と riscv-tests のサブモジュール化（D-32）、ツールチェーン（D-33）
