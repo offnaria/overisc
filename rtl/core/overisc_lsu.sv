@@ -55,7 +55,9 @@ module overisc_lsu
 
   // TODO: io
 
-  logic [XLEN-1:0] load_value;
+  logic [  XLEN-1:0] load_value;
+  logic [XLEN/8-1:0] rmask;
+  logic [XLEN/8-1:0] wmask;
 
   // pipe
   logic sink_ready, sink_ready_w;
@@ -144,6 +146,9 @@ module overisc_lsu
     if (kill) begin
       killed_w = 1'b1;
     end
+    rmask = (sink_data.lsu_cmd.load) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
+    wmask = (sink_data.lsu_cmd.store) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
+
     case (state)
       IDLE: begin
         sink_data_w = exec_source_t'(lsu_sink.data);
@@ -154,7 +159,7 @@ module overisc_lsu
         dbus_araddr_w = axi_addr_t'(sink_data_w.alu_rslt);
         dbus_arsize_w = axi_size_t'(sink_data_w.lsu_cmd.bw);
         is_ma_w = is_misaligned(sink_data_w.lsu_cmd.bw, axi_addr_t'(sink_data_w.alu_rslt));
-        trapped_w = sink_data_w.trap_valid || is_ma_w;
+        trapped_w = sink_data_w.trap_valid || ((sink_data_w.lsu_cmd.load || sink_data_w.lsu_cmd.store) && is_ma_w);
         ecause_w = (sink_data_w.trap_valid) ? exception_cause_e'(sink_data_w.trap_cause) : (sink_data_w.lsu_cmd.load) ? ECAUSE_LOAD_MISSALIGNED : ECAUSE_STORE_MISSALIGNED; // TODO: Add page/access faults.
         if (sink_ready && lsu_sink.valid && !kill) begin
           // TODO: Support AMO. To ease implementation, do LOAD first.
@@ -211,10 +216,10 @@ module overisc_lsu
             valid: sink_data.lsu_cmd.load || sink_data.lsu_cmd.store,
             vaddr: sink_data.alu_rslt,
             paddr: axi_addr_t'(sink_data.alu_rslt),
-            rmask: 8'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt),
-            wmask: 8'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt),
+            rmask: rmask,
+            wmask: wmask,
             rdata: dbus_rdata_w[64*sink_data.alu_rslt[3]+:64],
-            wdata: 64'(sink_data.x2 << (8 * sink_data.alu_rslt[2:0]))
+            wdata: (XLEN)'(sink_data.x2 << (8 * sink_data.alu_rslt[2:0]))
         };
         source_valid = 1'b1;
         if (lsu_source.ready) begin
