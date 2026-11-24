@@ -172,12 +172,12 @@ module overisc_core_top
         trap: '{
             valid: wb_data.trap_valid,
             cause: {1'b0, (XLEN - 6)'(0), wb_data.trap_cause},
-            tval: '0  // TODO
+            tval: wb_data.trap_value
         },
         rd: '{valid: wb_data.wb_en, addr: wb_data.rd, data: wb_value},
         mem: wb_data.commit_mem,
         csr: '{
-            valid: wb_data.csr_wvalid,
+            valid: wb_data.csr_wvalid && !wb_data.trap_valid,
             addr: wb_data.csr_id,
             wdata: wb_data.csr_wdata
         },  // TODO

@@ -64,6 +64,7 @@ module overisc_exec
         inst: sink_data.inst,
         trap_valid: sink_data.trap_valid,
         trap_cause: sink_data.trap_cause,
+        trap_value: sink_data.trap_value,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

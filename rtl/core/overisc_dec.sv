@@ -80,12 +80,15 @@ module overisc_dec
   csr_cmd_t csr_cmd;
   csr_addr_e csr_id;
   logic [XLEN-1:0] csr_wdata;
+  logic csr_rvalid;
   logic csr_wvalid;
   logic is_op32;
+  logic is_illegal_inst;
   logic is_ecall;
   logic is_mret;
   logic trap_valid;
   trap_cause_u trap_cause;
+  logic [XLEN-1:0] trap_value;
 
   // General Purpose Register
   logic [XLEN-1:0] gpr[32];
@@ -172,18 +175,21 @@ module overisc_dec
     csr_cmd[CSR_RC] = (ope == SYSTEM) && (funct3[1:0] == 2'b11);
     csr_id = csr_addr_e'(inst[31:20]);
     csr_wdata = (funct3[2]) ? XLEN'(rs1) : x1; // "I" instructions use zero-extended `uimm` at the same position of `rs1`.
-    csr_wvalid = (csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0)))
-                && is_writable_csr(csr_id, PRIV_M);
+    csr_rvalid = (csr_cmd[CSR_RW] && (rd != '0)) || csr_cmd[CSR_RS] || csr_cmd[CSR_RC];
+    csr_wvalid = (csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0)));
     // TODO: Set actual priviledge.
 
     wb_en = ((ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) || (|csr_cmd)) && (rd != '0);
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
+    is_illegal_inst = (csr_rvalid && !is_readable_csr(csr_id, PRIV_M)) ||
+        (csr_wvalid && !is_writable_csr(csr_id, PRIV_M));
     is_ecall = ((ope == SYSTEM) && (inst[ILEN-1:7] == '0));
     is_mret = ((ope == SYSTEM) && (inst[ILEN-1:7] == 'b0011000_00010_00000_000_00000));
 
-    trap_valid = sink_data.trap_valid || is_ecall;  // TODO
-    trap_cause = (sink_data.trap_valid) ? sink_data.trap_cause : ECAUSE_ECALL_M;  // TODO
+    trap_valid = sink_data.trap_valid || is_illegal_inst || is_ecall;  // TODO
+    trap_cause = (sink_data.trap_valid) ? sink_data.trap_cause : (is_illegal_inst) ? ECAUSE_INST_ILLEGAL : ECAUSE_ECALL_M;  // TODO
+    trap_value = (sink_data.trap_valid) ? sink_data.trap_value : (is_illegal_inst) ? (XLEN)'(inst) : '0; // correct?
 
     source_valid = dec_sink.valid && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
     sink_ready = dec_source.ready && !scoreboard_w[rs1] && !scoreboard_w[rs2]; // TODO: Suspend only when rs1 and/or rs2 is read.
@@ -219,6 +225,7 @@ module overisc_dec
         inst: inst,
         trap_valid: trap_valid,
         trap_cause: trap_cause,
+        trap_value: trap_value,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

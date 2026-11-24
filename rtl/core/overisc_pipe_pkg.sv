@@ -16,7 +16,8 @@ package overisc_pipe_pkg;
   `define IFU_SOURCE_T \
     logic [ILEN-1:0] inst; \
     logic trap_valid; \
-    logic [4:0] trap_cause
+    logic [4:0] trap_cause; \
+    logic [XLEN-1:0] trap_value
 
   `define PREDEC_SOURCE_T \
     logic is_rvc

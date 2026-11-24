@@ -93,6 +93,7 @@ module overisc_ifu
         inst: ibus_rdata_w[ILEN*sink_data.pc[3:2]+:ILEN],  // TODO: Support C-extension.
         trap_valid: '0,  // TODO
         trap_cause: '0,  // TODO
+        trap_value: '0,  // TODO
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id

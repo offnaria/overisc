@@ -260,6 +260,7 @@ module overisc_lsu
         inst: sink_data.inst,
         trap_valid: trapped,
         trap_cause: ecause,
+        trap_value: sink_data.trap_value,
         pc: sink_data.pc,
         untaken_pc: sink_data.untaken_pc,
         id: sink_data.id
