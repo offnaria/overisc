@@ -5,9 +5,12 @@ package overisc_csr_priv_pkg;
   import overisc_cfg_pkg::*;
 
   typedef enum logic [11:0] {
+    CSR_MSTATUS = 'h300,
+    CSR_MIE = 'h304,
     CSR_MTVEC = 'h305,
     CSR_MEPC = 'h341,
     CSR_MCAUSE = 'h342,
+    CSR_MTVAL = 'h343,
     CSR_MHARTID = 'hf14
   } csr_addr_e;
 
@@ -47,15 +50,18 @@ package overisc_csr_priv_pkg;
   } csr_mcause_t;
 
   typedef struct packed {
+    logic [XLEN-1:0] mstatus;
+    logic [XLEN-1:0] mie;
     logic [XLEN-1:0] mtvec;
     logic [XLEN-1:0] mepc;
     csr_mcause_t mcause;
+    logic [XLEN-1:0] mtval;
     logic [XLEN-1:0] mhartid;
   } csr_arr_t;
 
   /* verilator lint_off UNUSEDSIGNAL */  // Suppress UNUSEDSIGNAL warnings about `addr`.
   function automatic logic is_implemented_csr(csr_addr_e addr);
-    return addr inside {CSR_MTVEC, CSR_MEPC, CSR_MCAUSE, CSR_MHARTID};
+    return addr inside {CSR_MSTATUS, CSR_MIE, CSR_MTVEC, CSR_MEPC, CSR_MCAUSE, CSR_MTVAL, CSR_MHARTID};
   endfunction
 
   function automatic logic is_readable_csr(csr_addr_e addr, priv_e level);
@@ -66,5 +72,23 @@ package overisc_csr_priv_pkg;
     return (addr[11:10] != 2'b11) && is_readable_csr(addr, level);
   endfunction
   /* verilator lint_on UNUSEDSIGNAL */
+
+  typedef enum int {
+    CSR_MIE_Z0   = 0,
+    CSR_MIE_SSIE = 1,
+    CSR_MIE_Z1   = 2,
+    CSR_MIE_MSIE = 3,
+    CSR_MIE_Z2   = 4,
+    CSR_MIE_STIE = 5,
+    CSR_MIE_Z3   = 6,
+    CSR_MIE_MTIE = 7,
+    CSR_MIE_Z4   = 8,
+    CSR_MIE_SEIE = 9,
+    CSR_MIE_Z5   = 10,
+    CSR_MIE_MEIE = 11,
+    CSR_MIE_Z6   = 12
+  } csr_mie_e;
+
+
 
 endpackage

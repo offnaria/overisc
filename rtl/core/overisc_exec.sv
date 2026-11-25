@@ -3,6 +3,7 @@
 
 module overisc_exec
   import overisc_cfg_pkg::XLEN, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
+  import overisc_commit_pkg::commit_csr_t;
 #(
     parameter logic [XLEN-1:0] MHARTID = '0
 ) (
@@ -16,6 +17,8 @@ module overisc_exec
     output logic [XLEN-1:0] bru_tpc,
 
     overisc_pipe_if.monitor wb,
+
+    output commit_csr_t commit_csr,
 
     output csr_arr_t csrs
 );
@@ -110,6 +113,7 @@ module overisc_exec
       .tvalid(wb.valid && wb_data.trap_valid),
       .pc(wb_data.pc),
       .cause(wb_data.trap_cause),
+      .trap_value(wb_data.trap_value),
       .*
   );
 

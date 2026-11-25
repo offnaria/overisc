@@ -61,6 +61,7 @@ module overisc_core_top
   dec_source_t dec_data;
   exec_source_t ex_data;
   lsu_source_t lsu_data, wb_data;
+  commit_csr_t commit_csr;
 
   // instances
   overisc_pcgen #(.RESET_VECTOR(RESET_VECTOR)) i_pcgen (.*);
@@ -176,11 +177,7 @@ module overisc_core_top
         },
         rd: '{valid: wb_data.wb_en, addr: wb_data.rd, data: wb_value},
         mem: wb_data.commit_mem,
-        csr: '{
-            valid: wb_data.csr_wvalid && !wb_data.trap_valid,
-            addr: wb_data.csr_id,
-            wdata: wb_data.csr_wdata
-        },  // TODO
+        csr: commit_csr,
         inject: '0  // TODO: Assert when reading mcycle, minstret, cycle, time, instret.
     };
 
