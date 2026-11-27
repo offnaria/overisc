@@ -57,23 +57,6 @@ module overisc_csr
       endcase
     end
 
-    // Static CSR values.
-    csr_arr_w.mstatus = '0;  // TODO
-    csr_arr_w.mstatus[12:11] = PRIV_M;  // TODO
-    csr_arr_w.mie[CSR_MIE_Z0] = '0;
-    csr_arr_w.mie[CSR_MIE_SSIE] = '0;  // TODO: remove
-    csr_arr_w.mie[CSR_MIE_Z1] = '0;
-    csr_arr_w.mie[CSR_MIE_Z2] = '0;
-    csr_arr_w.mie[CSR_MIE_STIE] = '0;  // TODO: remove
-    csr_arr_w.mie[CSR_MIE_Z3] = '0;
-    csr_arr_w.mie[CSR_MIE_Z4] = '0;
-    csr_arr_w.mie[CSR_MIE_SEIE] = '0;  // TODO: remove
-    csr_arr_w.mie[CSR_MIE_Z5] = '0;
-    csr_arr_w.mie[XLEN-1:CSR_MIE_Z6] = '0;
-    csr_arr_w.mtvec[1:0] = '0;  // Only direct mode is implemented for now.
-    csr_arr_w.mcause.rsvd = '0;
-    csr_arr_w.mhartid = MHARTID;
-
     // output
     unique case (raddr) inside
       CSR_MSTATUS: rdata = csr_arr.mstatus;
@@ -105,7 +88,9 @@ module overisc_csr
     csr_arr <= csr_arr_w;
 
     if (rst) begin
-      // TODO: Reset CSR values with `rst`. Only programs that explicitly initialize CSRs are supported for now.
+      csr_arr <= '0; // TODO: Exclude some CSRs that don't require explicit reset, so that timing closure can become easier.
+      csr_arr.mstatus[12:11] <= PRIV_M;
+      csr_arr.mhartid <= MHARTID;
     end
   end
 
