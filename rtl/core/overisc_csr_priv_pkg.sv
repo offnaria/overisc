@@ -14,6 +14,19 @@ package overisc_csr_priv_pkg;
     CSR_MHARTID = 'hf14
   } csr_addr_e;
 
+  function automatic logic [XLEN-1:0] get_csr_wmask(csr_addr_e waddr);
+    unique case (waddr)
+      CSR_MSTATUS: return 'h0000_0000_0000_0088;  // TODO
+      CSR_MIE: return 'h0000_0000_0000_0888;  // TODO
+      CSR_MTVEC: return 'hffff_ffff_ffff_fffc;  // Enforce direct mode.
+      CSR_MEPC: return 'hffff_ffff_ffff_fffc;  // TODO: Support IALIGN=16. i.e. mepc[1] is writable.
+      CSR_MCAUSE: return 'hffff_ffff_ffff_ffff;
+      CSR_MTVAL: return 'hffff_ffff_ffff_ffff;
+      CSR_MHARTID: return 'h0000_0000_0000_0000;
+      default: return '0;
+    endcase
+  endfunction
+
   typedef enum logic [4:0] {
     ECAUSE_INST_MISSALIGNED,
     ECAUSE_INST_ACCESSFAULT,

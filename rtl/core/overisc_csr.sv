@@ -27,13 +27,32 @@ module overisc_csr
     output csr_arr_t csrs
 );
 
+  task automatic write_csr_we(output logic [XLEN-1:0] csr_w, input logic [XLEN-1:0] csr_wmask,
+                              logic [XLEN-1:0] csr_wdata);
+    for (int i = 0; i < XLEN; ++i) begin
+      if (csr_wmask[i]) begin
+        csr_w[i] = csr_wdata[i];
+      end
+    end
+  endtask
+
+  // TODO: Add mask-based writer to compare timing closure.
+
+  task automatic write_csr(output logic [XLEN-1:0] csr_w, input logic [XLEN-1:0] csr_wmask,
+                           logic [XLEN-1:0] csr_wdata);
+    write_csr_we(csr_w, csr_wmask, csr_wdata);
+  endtask
+
   csr_arr_t csr_arr, csr_arr_w;
+
+  logic [XLEN-1:0] wmask;
 
   always_comb begin
     // setup
     csr_arr_w = csr_arr;
 
     // logic
+    wmask = get_csr_wmask(waddr);
     if (tvalid) begin
       csr_arr_w.mepc = pc;
       csr_arr_w.mcause.intrpt = '0;  // TODO
@@ -41,18 +60,12 @@ module overisc_csr
       csr_arr_w.mtval = trap_value;
     end else if (wvalid) begin
       unique case (waddr) inside
-        CSR_MIE: begin
-          // csr_arr_w.mie[CSR_MIE_SSIE] = wdata[CSR_MIE_SSIE];
-          csr_arr_w.mie[CSR_MIE_MSIE] = wdata[CSR_MIE_MSIE];
-          // csr_arr_w.mie[CSR_MIE_STIE] = wdata[CSR_MIE_STIE];
-          csr_arr_w.mie[CSR_MIE_MTIE] = wdata[CSR_MIE_MTIE];
-          // csr_arr_w.mie[CSR_MIE_SEIE] = wdata[CSR_MIE_SEIE];
-          csr_arr_w.mie[CSR_MIE_MEIE] = wdata[CSR_MIE_MEIE];
-        end
-        CSR_MTVEC: csr_arr_w.mtvec[XLEN-1:2] = wdata[XLEN-1:2];
-        CSR_MEPC: csr_arr_w.mepc = wdata;
-        CSR_MCAUSE: csr_arr_w.mcause = wdata;
-        CSR_MTVAL: csr_arr_w.mtval = wdata;
+        CSR_MSTATUS: write_csr(csr_arr_w.mstatus, wmask, wdata);
+        CSR_MIE: write_csr(csr_arr_w.mie, wmask, wdata);
+        CSR_MTVEC: write_csr(csr_arr_w.mtvec, wmask, wdata);
+        CSR_MEPC: write_csr(csr_arr_w.mepc, wmask, wdata);
+        CSR_MCAUSE: write_csr(csr_arr_w.mcause, wmask, wdata);
+        CSR_MTVAL: write_csr(csr_arr_w.mtval, wmask, wdata);
         default: ;
       endcase
     end
