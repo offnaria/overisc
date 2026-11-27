@@ -1,2 +1,3 @@
 date,commit,subject,part,period_ns,wns_ns,fmax_mhz,lut,ff,dsp,bram,vivado
 2026-11-22T14:21:22+09:00,6c5fd36b61,"Add `logic` to output ports, because Vivado's default net type is `wire` and cannot assign to them in `always_comb` block.",xc7a100tcsg324-1,5.0,-1.965,143.6,2898,1503,0,0,2025.2.1
+2026-11-28T00:34:39+09:00,daf0775b6f,Fix CSR module not to latch `commit_csr.wdata`.,xc7a100tcsg324-1,5.0,-2.444,134.3,2991,2068,0,0,2025.2.1
