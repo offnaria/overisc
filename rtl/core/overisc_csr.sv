@@ -77,7 +77,7 @@ module overisc_csr
       CSR_MCAUSE: commit_csr.wdata = csr_arr_w.mcause;
       CSR_MTVAL: commit_csr.wdata = csr_arr_w.mtval;
       CSR_MHARTID: commit_csr.wdata = csr_arr_w.mhartid;
-      default: ;
+      default: commit_csr.wdata = '0;
     endcase
 
     csrs = csr_arr;
