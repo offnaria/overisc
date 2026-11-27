@@ -146,8 +146,6 @@ module overisc_lsu
     if (kill) begin
       killed_w = 1'b1;
     end
-    rmask = (sink_data.lsu_cmd.load) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
-    wmask = (sink_data.lsu_cmd.store) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
 
     case (state)
       IDLE: begin
@@ -212,15 +210,6 @@ module overisc_lsu
         end
       end
       WAIT: begin
-        commit_mem_w = '{
-            valid: sink_data.lsu_cmd.load || sink_data.lsu_cmd.store,
-            vaddr: sink_data.alu_rslt,
-            paddr: axi_addr_t'(sink_data.alu_rslt),
-            rmask: rmask,
-            wmask: wmask,
-            rdata: dbus_rdata_w[64*sink_data.alu_rslt[3]+:64],
-            wdata: (XLEN)'(sink_data.x2 << (8 * sink_data.alu_rslt[2:0]))
-        };
         source_valid = 1'b1;
         if (lsu_source.ready) begin
           state_w = IDLE;
@@ -228,6 +217,18 @@ module overisc_lsu
       end
       default: ;
     endcase
+
+    rmask = (sink_data.lsu_cmd.load) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
+    wmask = (sink_data.lsu_cmd.store) ? (XLEN / 8)'(((1 << (1 << sink_data.lsu_cmd.bw)) - 1) << sink_data.alu_rslt[2:0]) : '0;
+    commit_mem_w = '{
+        valid: sink_data.lsu_cmd.load || sink_data.lsu_cmd.store,
+        vaddr: sink_data.alu_rslt,
+        paddr: axi_addr_t'(sink_data.alu_rslt),
+        rmask: rmask,
+        wmask: wmask,
+        rdata: dbus_rdata_w[64*sink_data.alu_rslt[3]+:64],
+        wdata: (XLEN)'(sink_data.x2 << (8 * sink_data.alu_rslt[2:0]))
+    };
 
     load_value = adjust_rdata(sink_data.lsu_cmd.bw, dbus_araddr, dbus_rdata_w,
                               sink_data.lsu_cmd.us);  // TODO
