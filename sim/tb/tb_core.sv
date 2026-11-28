@@ -3,10 +3,14 @@
 // terminator on the MMIO port, and the host (ELF loading, tohost, cycle limit).
 // The clock and reset come from the C++ harness (sim/harness/sim_run.h).
 module tb_core
+  import overisc_cfg_pkg::*;
   import overisc_axi_pkg::*;
   import overisc_commit_pkg::*;
 #(
-    parameter longint RESET_VECTOR = 64'h8000_0000
+    parameter longint RESET_VECTOR = 64'h8000_0000,
+    // mtime advances by 1 every MTIME_DIV cycles (design.md 7.3); stands in for the ACLINT
+    // until the SoC has one. Reads of the time CSR are injected into Spike (D-46).
+    parameter int MTIME_DIV = 10
 ) (
     input logic clk,
     input logic rst
@@ -21,6 +25,20 @@ module tb_core
   commit_t [NRET-1:0] commit;
   /* verilator lint_on UNUSEDSIGNAL */
 
+  logic [MTIME_W-1:0] mtime;
+  int unsigned mtime_div;
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      mtime <= '0;
+      mtime_div <= 0;
+    end else if (mtime_div == MTIME_DIV - 1) begin
+      mtime <= mtime + 1;
+      mtime_div <= 0;
+    end else begin
+      mtime_div <= mtime_div + 1;
+    end
+  end
+
   overisc_core_top #(
       .RESET_VECTOR(RESET_VECTOR)
   ) u_core (
@@ -32,6 +50,7 @@ module tb_core
       .dbus_resp(dbus_resp),
       .io_req   (io_req),
       .io_resp  (io_resp),
+      .mtime    (mtime),
       .commit   (commit)
   );
 

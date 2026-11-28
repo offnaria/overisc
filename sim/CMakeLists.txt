@@ -86,7 +86,7 @@ if(SPIKE_DISASM AND SPIKE_RISCV)
   verilate(test_cosim_glue
     PREFIX Vtb_cosim TOP_MODULE tb_cosim
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/cosim/tb_cosim.sv
-    VERILATOR_ARGS ${VERILATOR_WARN}
+    VERILATOR_ARGS ${VERILATOR_WARN} -Wno-UNUSEDPARAM  # only part of overisc_cfg_pkg is used
       ${OVERISC_ROOT}/rtl/core/overisc_cfg_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_commit_pkg.sv
       ${CMAKE_CURRENT_SOURCE_DIR}/cosim/overisc_sim_cosim.sv)
   catch_discover_tests(test_cosim_glue PROPERTIES LABELS "verilator")
@@ -139,7 +139,7 @@ target_include_directories(test_konata_glue PRIVATE tests/konata)
 verilate(test_konata_glue
   PREFIX Vtb_konata TOP_MODULE tb_konata
   SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/konata/tb_konata.sv
-  VERILATOR_ARGS ${VERILATOR_WARN}
+  VERILATOR_ARGS ${VERILATOR_WARN} -Wno-UNUSEDPARAM  # only part of overisc_cfg_pkg is used
     ${OVERISC_ROOT}/rtl/core/overisc_cfg_pkg.sv ${OVERISC_ROOT}/rtl/core/overisc_commit_pkg.sv
     ${TRACE_PKG} ${CMAKE_CURRENT_SOURCE_DIR}/trace/overisc_sim_konata.sv)
 catch_discover_tests(test_konata_glue PROPERTIES LABELS "verilator")
@@ -160,7 +160,8 @@ foreach(variant IN ITEMS "reg_slice;0;2" "skid_buffer;1;2" "fetch_buffer;2;2" "f
   verilate(test_pipe_buf
     PREFIX Vtb_${name} TOP_MODULE tb_pipe_buf
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/pipe/tb_pipe_buf.sv
-    VERILATOR_ARGS ${VERILATOR_WARN} ${PIPE_BUF_SRCS} -GKIND=${kind} -GDEPTH_W=${depth_w})
+    VERILATOR_ARGS ${VERILATOR_WARN} -Wno-UNUSEDPARAM  # only part of overisc_cfg_pkg is used
+      ${PIPE_BUF_SRCS} -GKIND=${kind} -GDEPTH_W=${depth_w})
 endforeach()
 catch_discover_tests(test_pipe_buf PROPERTIES LABELS "verilator")
 
