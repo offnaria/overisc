@@ -2,7 +2,7 @@
 // Executor module of Overisc core.
 
 module overisc_exec
-  import overisc_cfg_pkg::XLEN, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
+  import overisc_cfg_pkg::*, overisc_pipe_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
   import overisc_commit_pkg::commit_csr_t;
 #(
     parameter logic [XLEN-1:0] MHARTID = '0
@@ -18,9 +18,9 @@ module overisc_exec
 
     overisc_pipe_if.monitor wb,
 
+    // Interrupt related signals
     input [MTIME_W-1:0] mtime,
 
-    // Interrupt related signals
     output commit_csr_t commit_csr,
 
     output csr_arr_t csrs
@@ -117,6 +117,7 @@ module overisc_exec
       .pc(wb_data.pc),
       .cause(wb_data.trap_cause),
       .trap_value(wb_data.trap_value),
+      .ret(wb.valid && !wb_data.trap_valid),
       .*
   );
 

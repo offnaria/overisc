@@ -29,6 +29,8 @@ module overisc_csr
     // Interrupt related signals
     input [MTIME_W-1:0] mtime,
 
+    input ret,  // retire
+
     output commit_csr_t commit_csr,
 
     output csr_arr_t csrs
@@ -64,6 +66,12 @@ module overisc_csr
     csr_arr_w = csr_arr;
 
     // logic
+    // Zicntr
+    csr_arr_w.mtime = mtime;
+    csr_arr_w.mcycle = csr_arr.mcycle + 'd1;
+    if (ret) begin
+      csr_arr_w.minstret = csr_arr.minstret + 'd1;
+    end
     commit_wdata = '0;
     if (tvalid) begin
       csr_arr_w.mepc = pc;
@@ -111,7 +119,6 @@ module overisc_csr
         default: ;
       endcase
     end
-    csr_arr_w.mtime = mtime;
 
     // output
     unique case (raddr) inside
