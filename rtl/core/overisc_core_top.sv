@@ -3,7 +3,7 @@
 
 /* verilator lint_off UNUSEDSIGNAL */
 module overisc_core_top
-  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_commit_pkg::*, overisc_pipe_pkg::*, overisc_trace_pkg::*, overisc_csr_priv_pkg::csr_arr_t;
+  import overisc_cfg_pkg::*, overisc_axi_pkg::*, overisc_commit_pkg::*, overisc_pipe_pkg::*, overisc_trace_pkg::*, overisc_csr_priv_pkg::*;
 #(
     parameter logic [XLEN-1:0] RESET_VECTOR = '0,
     parameter logic [XLEN-1:0] MHARTID = '0
@@ -65,6 +65,7 @@ module overisc_core_top
   exec_source_t ex_data;
   lsu_source_t lsu_data, wb_data;
   commit_csr_t commit_csr;
+  logic inject;
 
   // instances
   overisc_pcgen #(.RESET_VECTOR(RESET_VECTOR)) i_pcgen (.*);
@@ -165,6 +166,8 @@ module overisc_core_top
     end
     wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;
 
+    inject = commit_csr.valid && (commit_csr.addr inside {CSR_MCYCLE, CSR_MINSTRET, CSR_CYCLE, CSR_TIME, CSR_INSTRET});
+
     // output
     commit[0] = '{
         valid: wb.hs(),
@@ -181,7 +184,7 @@ module overisc_core_top
         rd: '{valid: wb_data.wb_en, addr: wb_data.rd, data: wb_value},
         mem: wb_data.commit_mem,
         csr: commit_csr,
-        inject: '0  // TODO: Assert when reading mcycle, minstret, cycle, time, instret.
+        inject: inject
     };
 
   end
