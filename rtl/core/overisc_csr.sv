@@ -26,6 +26,9 @@ module overisc_csr
     input trap_cause_u cause,
     input [XLEN-1:0] trap_value,
 
+    // Interrupt related signals
+    input [MTIME_W-1:0] mtime,
+
     output commit_csr_t commit_csr,
 
     output csr_arr_t csrs
@@ -97,9 +100,18 @@ module overisc_csr
           csr_arr_w.mtval = write_csr(csr_arr.mtval, get_csr_wmask(CSR_MTVAL), wdata);
           commit_wdata = csr_arr_w.mtval;
         end
+        CSR_MCYCLE: begin
+          csr_arr_w.mcycle = write_csr(csr_arr.mcycle, get_csr_wmask(CSR_MCYCLE), wdata);
+          commit_wdata = csr_arr_w.mcycle;
+        end
+        CSR_MINSTRET: begin
+          csr_arr_w.minstret = write_csr(csr_arr.minstret, get_csr_wmask(CSR_MINSTRET), wdata);
+          commit_wdata = csr_arr_w.minstret;
+        end
         default: ;
       endcase
     end
+    csr_arr_w.mtime = mtime;
 
     // output
     unique case (raddr) inside
@@ -112,6 +124,9 @@ module overisc_csr
       CSR_MCAUSE: rdata = csr_arr.mcause;
       CSR_MTVAL: rdata = csr_arr.mtval;
       CSR_MIP: rdata = csr_arr.mip;
+      CSR_MCYCLE, CSR_CYCLE: rdata = csr_arr.mcycle;
+      CSR_TIME: rdata = csr_arr.mtime;
+      CSR_MINSTRET, CSR_INSTRET: rdata = csr_arr.minstret;
       CSR_MVENDORID: rdata = csr_arr.mvendorid;
       CSR_MARCHID: rdata = csr_arr.marchid;
       CSR_MIMPID: rdata = csr_arr.mimpid;

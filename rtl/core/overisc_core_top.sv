@@ -23,6 +23,9 @@ module overisc_core_top
     output axil_req_t  io_req,
     input  axil_resp_t io_resp,
 
+    // Interrupt related signals
+    input [MTIME_W-1:0] mtime,
+
     // Commit record
     output commit_t [NRET-1:0] commit
 );

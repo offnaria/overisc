@@ -14,6 +14,11 @@ package overisc_csr_priv_pkg;
     CSR_MCAUSE = 'h342,
     CSR_MTVAL = 'h343,
     CSR_MIP = 'h344,
+    CSR_MCYCLE = 'hb00,
+    CSR_MINSTRET = 'hb02,
+    CSR_CYCLE = 'hc00,
+    CSR_TIME = 'hc01,
+    CSR_INSTRET = 'hc02,
     CSR_MVENDORID = 'hf11,
     CSR_MARCHID = 'hf12,
     CSR_MIMPID = 'hf13,
@@ -32,6 +37,11 @@ package overisc_csr_priv_pkg;
       CSR_MCAUSE: return 'hffff_ffff_ffff_ffff;
       CSR_MTVAL: return 'hffff_ffff_ffff_ffff;
       CSR_MIP: return 'h0000_0000_0000_0000;
+      CSR_MCYCLE: return 'hffff_ffff_ffff_ffff;
+      CSR_MINSTRET: return 'hffff_ffff_ffff_ffff;
+      CSR_CYCLE: return 'h0000_0000_0000_0000;
+      CSR_TIME: return 'h0000_0000_0000_0000;
+      CSR_INSTRET: return 'h0000_0000_0000_0000;
       CSR_MVENDORID: return 'h0000_0000_0000_0000;
       CSR_MARCHID: return 'h0000_0000_0000_0000;
       CSR_MIMPID: return 'h0000_0000_0000_0000;
@@ -86,6 +96,9 @@ package overisc_csr_priv_pkg;
     csr_mcause_t mcause;
     logic [XLEN-1:0] mtval;
     logic [XLEN-1:0] mip;
+    logic [XLEN-1:0] mcycle;
+    logic [XLEN-1:0] minstret;
+    logic [XLEN-1:0] mtime;  // shadow of memory-mapped register
     logic [XLEN-1:0] mvendorid;
     logic [XLEN-1:0] marchid;
     logic [XLEN-1:0] mimpid;
@@ -105,6 +118,11 @@ package overisc_csr_priv_pkg;
       CSR_MCAUSE,
       CSR_MTVAL,
       CSR_MIP,
+      CSR_MCYCLE,
+      CSR_MINSTRET,
+      CSR_CYCLE,
+      CSR_TIME,
+      CSR_INSTRET,
       CSR_MVENDORID,
       CSR_MARCHID,
       CSR_MIMPID,

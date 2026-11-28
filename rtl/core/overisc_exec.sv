@@ -18,6 +18,9 @@ module overisc_exec
 
     overisc_pipe_if.monitor wb,
 
+    input [MTIME_W-1:0] mtime,
+
+    // Interrupt related signals
     output commit_csr_t commit_csr,
 
     output csr_arr_t csrs
