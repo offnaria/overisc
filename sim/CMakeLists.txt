@@ -21,7 +21,7 @@ set(RISCV_PREFIX "riscv64-linux-" CACHE STRING "RISC-V toolchain prefix (may inc
 set(SPIKE_HOME ${OVERISC_ROOT}/build/spike/install CACHE PATH "Spike install directory (make spike)")
 option(OVERISC_KONATA "Hook the Kanata logger to the core (needs the core's trace signal)" ON)
 option(OVERISC_KONATA_REGRESSION "Write Kanata logs in the riscv-tests regression" ON)
-option(OVERISC_COSIM_REGRESSION "Compare the riscv-tests regression against Spike (needs the core's commit records)" OFF)
+option(OVERISC_COSIM_REGRESSION "Compare the riscv-tests regression against Spike" ON)
 option(OVERISC_KONATA_REGRESSION_KEEP "Keep the regression's Kanata logs (OFF: /dev/null, only check the trace rules)" ON)
 
 find_package(verilator REQUIRED HINTS $ENV{VERILATOR_ROOT})
@@ -220,12 +220,19 @@ add_core_sim(test_core TRACE_STRUCTS)
 add_core_sim(test_core_flat EXCLUDE_FROM_ALL)
 
 set(M0_LIST ${RVTESTS_DIR}/m0.list)
+# rv64mi-p-* (M-mode CSRs and traps): in the regression, but not an M0 criterion
+set(MI_LIST ${RVTESTS_DIR}/mi.list)
 if(EXISTS ${M0_LIST})
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${M0_LIST})
   file(STRINGS ${M0_LIST} M0_TESTS)
+  set(MI_TESTS)
+  if(EXISTS ${MI_LIST})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${MI_LIST})
+    file(STRINGS ${MI_LIST} MI_TESTS)
+  endif()
   foreach(profile IN LISTS REGRESSION_PROFILES)
     foreach(seed IN LISTS REGRESSION_SEEDS)
-      foreach(t IN LISTS M0_TESTS)
+      foreach(t IN LISTS M0_TESTS MI_TESTS)
         # Kanata log per test (overwritten by the next run of the same test); the run also fails
         # on a trace rule violation
         if(OVERISC_KONATA AND OVERISC_KONATA_REGRESSION AND OVERISC_KONATA_REGRESSION_KEEP)

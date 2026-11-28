@@ -88,16 +88,16 @@ jobs:
       - name: Build simulators and tests
         # the regression checks the Kanata trace rules but does not keep the logs (a TIMEOUT run
         # would write ~30 MB each)
-        run: make sim CMAKE_ARGS=-DOVERISC_KONATA_REGRESSION_KEEP=OFF
+        run: make sim CMAKE_ARGS="-DOVERISC_KONATA_REGRESSION_KEEP=OFF -DOVERISC_COSIM_REGRESSION=ON"
 
       - name: Tests (except the core regression; includes the trace-rules checks)
         run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" --output-on-failure -LE riscv-tests
 
       # Suites that pass are required; add a suite here once it passes (CLAUDE.md).
-      - name: riscv-tests regression on the core (required suites)
+      - name: riscv-tests regression on the core with Spike comparison (required suites)
         run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" --output-on-failure -L riscv-tests -R '/rv64ui-p-'
 
-      - name: riscv-tests regression on the core (other suites, informational until M0)
+      - name: riscv-tests regression on the core with Spike comparison (other suites and rv64mi, informational)
         id: regression
         continue-on-error: true
         run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" -L riscv-tests -E '/rv64ui-p-' --output-junit regression.xml

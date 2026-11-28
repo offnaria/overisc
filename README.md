@@ -44,7 +44,7 @@ Tests are registered in CTest with labels:
 |---|---|
 | `unit` | C++ unit tests (AXI slave model, ELF loader) |
 | `verilator` | Verilated tests of the simulation models (memory SV/DPI glue, host/tohost) |
-| `riscv-tests` | the core running riscv-tests, one test per program x seed x memory profile |
+| `riscv-tests` | the core running riscv-tests (M0: `rv64ui/um/ua-p`; also `rv64mi-p`, which is not an M0 criterion), one test per program x seed x memory profile, each compared against Spike commit by commit (CMake option `OVERISC_COSIM_REGRESSION=OFF` to skip the comparison) |
 | `trace-rules` | every riscv-test for 20000 cycles (profiles `small`, `large`), required only to keep the pipeline trace consistent (no Konata trace rule violation, e.g. a wrong-path instruction that was not killed) and to raise no ERROR; passing the program is not required |
 
 ```sh
