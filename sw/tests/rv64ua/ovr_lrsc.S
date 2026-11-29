@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# LR/SC (T7): success and failure, the result and memory after each, a different address,
+# LR/SC (T7): success and failure, what keeps the reservation, the result and memory after each, a different address,
 # a newer LR replacing the reservation, LR.W sign extension and SC.W width, dependent use of
 # the results (a compare-and-swap loop), misaligned addresses, and LR/SC on a wrong path
 # behind a taken branch.
 #
-# Every test first clears the reservation with an SC to `scratch`. Cases whose outcome depends
-# on whether traps, MRET or plain stores clear the reservation are not here (implementation
-# choices; to be decided for E3).
+# Every test first clears the reservation with an SC to `scratch`. Only an SC drops the
+# reservation; plain stores, AMOs, traps and MRET keep it (D-47, as Spike does).
 
 #include "riscv_test.h"
 #include "test_macros.h"
@@ -189,6 +188,53 @@ RVTEST_CODE_BEGIN
   )
   # the misaligned SCs did not write
   TEST_CASE( 26, a0, 0xcccc, ld a0, 0(s1) )
+
+  #-------------------------------------------------------------
+  # Only an SC drops the reservation (D-47): it survives plain stores, AMOs, traps and MRET
+  #-------------------------------------------------------------
+
+  # a store to the reserved address by this hart
+  TEST_CASE( 27, a0, 0, \
+    CLEAR_RESERVATION; \
+    li a1, 0x1010; li a2, 0x2020; \
+    lr.d a3, (s1); \
+    sd a1, 0(s1); \
+    sc.d a0, a2, (s1); \
+  )
+  TEST_CASE( 28, a0, 0x2020, ld a0, 0(s1) )
+
+  # a store to another address
+  TEST_CASE( 29, a0, 0, \
+    CLEAR_RESERVATION; \
+    li a1, 0x3030; li a2, 0x4040; \
+    lr.d a3, (s1); \
+    sd a1, 0(s2); \
+    sc.d a0, a2, (s1); \
+  )
+
+  # an AMO to the reserved address
+  TEST_CASE( 30, a0, 0, \
+    CLEAR_RESERVATION; \
+    li a1, 1; li a2, 0x5050; \
+    lr.d a3, (s1); \
+    amoadd.d a4, a1, (s1); \
+    sc.d a0, a2, (s1); \
+  )
+  TEST_CASE( 31, a0, 0x5050, ld a0, 0(s1) )
+
+  # a trap and its MRET between LR and SC (a misaligned load; the handler skips it).
+  # Standalone Spike fails this case: its simulation loop drops reservations when it switches
+  # harts, and a trap counts as a full time slice. The co-simulation steps Spike's processor
+  # directly, where only an SC drops the reservation.
+  TEST_CASE( 32, a0, 0, \
+    CLEAR_RESERVATION; \
+    li s3, 0; li a2, 0x6060; \
+    lr.d a3, (s1); \
+    ld a4, 1(s1); \
+    sc.d a0, a2, (s1); \
+  )
+  TEST_CASE( 33, s3, 1, nop )
+  TEST_CASE( 34, a0, 0x6060, ld a0, 0(s1) )
 
   TEST_PASSFAIL
 
