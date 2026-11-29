@@ -53,7 +53,7 @@ riscv-tests: $(RISCV_PREFIX)gcc
 	mkdir -p $(RVTESTS_BUILD)
 	PATH=$(TOOLCHAIN_BIN):$$PATH $(MAKE) -C $(RVTESTS_BUILD) \
 	    -f $(RVTESTS_SRC)/isa/Makefile -f $(ROOT)/sw/riscv-tests/tests.mk \
-	    src_dir=$(RVTESTS_SRC)/isa XLEN=64 RISCV_PREFIX=riscv64-linux- m0
+	    src_dir=$(RVTESTS_SRC)/isa own_dir=$(ROOT)/sw/tests XLEN=64 RISCV_PREFIX=riscv64-linux- m0
 
 # ---- lint ----
 CORE_TOP ?= overisc_core_top
