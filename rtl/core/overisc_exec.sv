@@ -35,7 +35,7 @@ module overisc_exec
   logic [XLEN-1:0] alu_rslt;
   logic bru_valid_tmp;
   logic [XLEN-1:0] csr_rdata;
-
+  logic [XLEN-1:0] mul_rslt;
 
   always_comb begin
     // setup
@@ -48,6 +48,7 @@ module overisc_exec
     source_data = '{
         alu_rslt: alu_rslt,
         csr_rdata: csr_rdata,
+        mul_rslt: mul_rslt,
         rs1: sink_data.rs1,
         rs2: sink_data.rs2,
         rd: sink_data.rd,
@@ -64,6 +65,8 @@ module overisc_exec
         csr_id: sink_data.csr_id,
         csr_wdata: sink_data.csr_wdata,  // TODO: Implement forwarding logic.
         csr_wvalid: sink_data.csr_wvalid,
+        mul_valid: sink_data.mul_valid,
+        mul_cmd: sink_data.mul_cmd,
         is_op32: sink_data.is_op32,
         is_mret: sink_data.is_mret,
         is_rvc: sink_data.is_rvc,
@@ -119,6 +122,14 @@ module overisc_exec
       .trap_value(wb_data.trap_value),
       .ret(wb.valid && !wb_data.trap_valid),
       .*
+  );
+
+  overisc_mul_comb i_mul (
+      .mul_cmd(sink_data.mul_cmd),
+      .opa(sink_data.alu_opa),  // TODO: Implement forwarding logic.
+      .opb(sink_data.alu_opb),  // TODO: Implement forwarding logic.
+      .is_op32(sink_data.is_op32),
+      .rslt(mul_rslt)
   );
 
 endmodule

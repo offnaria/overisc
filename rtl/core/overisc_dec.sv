@@ -82,6 +82,8 @@ module overisc_dec
   logic [XLEN-1:0] csr_wdata;
   logic csr_rvalid;
   logic csr_wvalid;
+  logic mul_valid;
+  mul_cmd_t mul_cmd;
   logic is_op32;
   logic is_illegal_inst;
   logic is_ecall;
@@ -128,7 +130,7 @@ module overisc_dec
     imm_j = (type_j) ? XLEN'(signed'({inst[31], inst[19:12], inst[20], inst[30:21], 1'b0})) : '0;
     imm = imm_i ^ imm_s ^ imm_b ^ imm_u ^ imm_j;  // Non-exclusive OR is also available.
 
-    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : wb_data.alu_rslt;  // TODO
+    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : (wb_data.mul_valid) ? wb_data.mul_rslt : wb_data.alu_rslt;  // TODO
 
     rs1 = inst[19:15];
     rs2 = inst[24:20];
@@ -179,6 +181,15 @@ module overisc_dec
     csr_wvalid = (csr_cmd[CSR_RW] || ((csr_cmd[CSR_RS] || csr_cmd[CSR_RC]) && (rs1 != '0)));
     // TODO: Set actual priviledge.
 
+    mul_valid = funct7[0] && !funct3[2] && (ope inside {OP, OP_32}); // TODO: Confirm funct7==7'b0000001 for strictness.
+    mul_cmd = '{
+        h: funct3[1:0] != '0,  // mulh, mulhsu, mulhu
+        is_signed: {
+          funct3[1:0] == 2'b01,  // `opb` is signed (mulh)
+          ^funct3[1:0]  // `opa` is signed (mulh, mulhsu)
+        }
+    };
+
     wb_en = ((ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) || (|csr_cmd)) && (rd != '0);
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
@@ -219,6 +230,8 @@ module overisc_dec
         csr_id: csr_id,
         csr_wdata: csr_wdata,
         csr_wvalid: csr_wvalid,
+        mul_valid: mul_valid,
+        mul_cmd: mul_cmd,
         is_op32: is_op32,
         is_mret: is_mret,
         is_rvc: sink_data.is_rvc,
