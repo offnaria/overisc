@@ -164,7 +164,7 @@ module overisc_core_top
     if (wb.hs()) begin
       commit_order_w = commit_order + 'd1;
     end
-    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : (wb_data.mul_valid) ? wb_data.mul_rslt : wb_data.alu_rslt;
+    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : (wb_data.mul_valid) ? wb_data.mul_rslt : (wb_data.div_valid) ? wb_data.div_rslt : wb_data.alu_rslt;
 
     inject = commit_csr.valid && (commit_csr.addr inside {CSR_MCYCLE, CSR_MINSTRET, CSR_CYCLE, CSR_TIME, CSR_INSTRET});
 

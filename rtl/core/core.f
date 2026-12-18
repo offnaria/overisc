@@ -26,5 +26,6 @@ overisc_alu.sv
 overisc_bru.sv
 overisc_csr.sv
 overisc_mul_comb.sv
+overisc_div_comb.sv
 overisc_lsu.sv
 overisc_core_top.sv

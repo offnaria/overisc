@@ -36,6 +36,7 @@ module overisc_exec
   logic bru_valid_tmp;
   logic [XLEN-1:0] csr_rdata;
   logic [XLEN-1:0] mul_rslt;
+  logic [XLEN-1:0] div_rslt = '0;
 
   always_comb begin
     // setup
@@ -49,6 +50,7 @@ module overisc_exec
         alu_rslt: alu_rslt,
         csr_rdata: csr_rdata,
         mul_rslt: mul_rslt,
+        div_rslt: div_rslt,
         rs1: sink_data.rs1,
         rs2: sink_data.rs2,
         rd: sink_data.rd,
@@ -67,6 +69,8 @@ module overisc_exec
         csr_wvalid: sink_data.csr_wvalid,
         mul_valid: sink_data.mul_valid,
         mul_cmd: sink_data.mul_cmd,
+        div_valid: sink_data.div_valid,
+        div_cmd: sink_data.div_cmd,
         is_op32: sink_data.is_op32,
         is_mret: sink_data.is_mret,
         is_rvc: sink_data.is_rvc,
@@ -130,6 +134,15 @@ module overisc_exec
       .opb(sink_data.alu_opb),  // TODO: Implement forwarding logic.
       .is_op32(sink_data.is_op32),
       .rslt(mul_rslt)
+  );
+
+  overisc_div_comb i_div (
+      .div_valid(sink_data.div_valid),
+      .div_cmd(sink_data.div_cmd),
+      .opa(sink_data.alu_opa),  // TODO: Implement forwarding logic.
+      .opb(sink_data.alu_opb),  // TODO: Implement forwarding logic.
+      .is_op32(sink_data.is_op32),
+      .rslt(div_rslt)
   );
 
 endmodule

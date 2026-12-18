@@ -41,13 +41,16 @@ package overisc_pipe_pkg;
     logic csr_wvalid; \
     logic mul_valid; \
     mul_cmd_t mul_cmd; \
+    logic div_valid; \
+    div_cmd_t div_cmd; \
     logic is_op32; \
     logic is_mret
 
   `define EXEC_SOURCE_T \
     logic [XLEN-1:0] alu_rslt; \
     logic [XLEN-1:0] csr_rdata; \
-    logic [XLEN-1:0] mul_rslt
+    logic [XLEN-1:0] mul_rslt; \
+    logic [XLEN-1:0] div_rslt
 
   `define LSU_SOURCE_T \
     logic [XLEN-1:0] load_value; \
@@ -106,6 +109,11 @@ package overisc_pipe_pkg;
     logic h;  // If 1, return higher XLEN bits for mulh, mulhsu, and mulhu, otherwise lower for mul.
     logic [1:0] is_signed;  // [0]: `opa` is signed (mulh, mulhsu). [1]: `opb` is signed (mulh).
   } mul_cmd_t;
+
+  typedef struct packed {
+    logic rem;  // If 0, return quotient (div[u]), otherwise remainder (rem[u]).
+    logic is_unsigned;
+  } div_cmd_t;
 
   typedef struct packed {`PCGEN_SOURCE_T;} pcgen_source_t;
 

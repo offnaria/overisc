@@ -84,6 +84,8 @@ module overisc_dec
   logic csr_wvalid;
   logic mul_valid;
   mul_cmd_t mul_cmd;
+  logic div_valid;
+  div_cmd_t div_cmd;
   logic is_op32;
   logic is_illegal_inst;
   logic is_ecall;
@@ -130,7 +132,7 @@ module overisc_dec
     imm_j = (type_j) ? XLEN'(signed'({inst[31], inst[19:12], inst[20], inst[30:21], 1'b0})) : '0;
     imm = imm_i ^ imm_s ^ imm_b ^ imm_u ^ imm_j;  // Non-exclusive OR is also available.
 
-    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : (wb_data.mul_valid) ? wb_data.mul_rslt : wb_data.alu_rslt;  // TODO
+    wb_value = (|wb_data.csr_cmd) ? wb_data.csr_rdata : (wb_data.lsu_cmd.load) ? wb_data.load_value : (wb_data.mul_valid) ? wb_data.mul_rslt : (wb_data.div_valid) ? wb_data.div_rslt : wb_data.alu_rslt;  // TODO
 
     rs1 = inst[19:15];
     rs2 = inst[24:20];
@@ -190,6 +192,9 @@ module overisc_dec
         }
     };
 
+    div_valid = funct7[0] && funct3[2] && (ope inside {OP, OP_32}); // TODO: Confirm funct7==7'b0000001 for strictness.
+    div_cmd = '{rem: funct3[1], is_unsigned: funct3[0]};
+
     wb_en = ((ope inside {LUI, AUIPC, JAL, JALR, LOAD, OP, OP_IMM, OP_32, OP_IMM_32}) || (|csr_cmd)) && (rd != '0);
     is_op32 = ope inside {OP_32, OP_IMM_32};
 
@@ -232,6 +237,8 @@ module overisc_dec
         csr_wvalid: csr_wvalid,
         mul_valid: mul_valid,
         mul_cmd: mul_cmd,
+        div_valid: div_valid,
+        div_cmd: div_cmd,
         is_op32: is_op32,
         is_mret: is_mret,
         is_rvc: sink_data.is_rvc,
