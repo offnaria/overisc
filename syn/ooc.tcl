@@ -71,6 +71,10 @@ read_flist $flist srcs incs defs
 puts "ooc: [llength $srcs] sources from $flist, top $top, part $part, period $period ns"
 
 read_verilog -sv $srcs
+# A net without a driver (e.g. a modport port declared in the wrong direction) lets Vivado tie it to
+# a constant and remove everything behind it, so the numbers would describe a different design.
+# Verilator does not catch all of these. Stop instead of recording such a result.
+set_msg_config -id {Synth 8-3848} -new_severity ERROR
 set opts [list -top $top -part $part -mode out_of_context]
 if {[llength $incs]} { lappend opts -include_dirs $incs }
 foreach d $defs { lappend opts -verilog_define $d }

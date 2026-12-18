@@ -95,12 +95,12 @@ jobs:
 
       # Suites that pass are required; add a suite here once it passes (CLAUDE.md).
       - name: riscv-tests regression on the core with Spike comparison (required suites)
-        run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" --output-on-failure -L riscv-tests -R '/rv64ui-p-'
+        run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" --output-on-failure -L riscv-tests -R '/rv64u[im]-p-'
 
       - name: riscv-tests regression on the core with Spike comparison (other suites and rv64mi, informational)
         id: regression
         continue-on-error: true
-        run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" -L riscv-tests -E '/rv64ui-p-' --output-junit regression.xml
+        run: ctest --no-tests=error --test-dir build/sim -j"$(nproc)" -L riscv-tests -E '/rv64u[im]-p-' --output-junit regression.xml
 
       - name: Regression summary
         if: always()
