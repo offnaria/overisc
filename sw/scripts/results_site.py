@@ -98,7 +98,8 @@ function chart(container, metric, commits, series) {{
       interaction: {{ mode: "nearest", intersect: true }},
       scales: {{
         x: {{ ticks: {{ color: css("--muted") }}, grid: {{ color: css("--grid") }} }},
-        y: {{ ticks: {{ color: css("--muted") }}, grid: {{ color: css("--grid") }} }},
+        // All metrics are non-negative; start every axis at 0 so changes are not exaggerated.
+        y: {{ min: 0, ticks: {{ color: css("--muted") }}, grid: {{ color: css("--grid") }} }},
       }},
       plugins: {{
         legend: {{ labels: {{ color: css("--fg") }} }},
